@@ -11,18 +11,27 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 
 @Service
 class GameService(
     private val gameRepository: GameRepository,
     private val playerRepository: PlayerRepository,
+    private val clock: Clock,
     meterRegistry: MeterRegistry
 ) {
+
+    companion object {
+        /** Folga para o relógio adiantado do cliente. */
+        val FUTURE_TOLERANCE: Duration = Duration.ofMinutes(5)
+    }
 
     /** Motivos de recusa do finish, usados como tag da métrica. */
     enum class RejectionReason(val tag: String) {
         NO_RESULTS("no_results"),
+        FUTURE_DATE("future_date"),
         BLANK_FACTION("blank_faction"),
         INVALID_FACTION("invalid_faction"),
         NEGATIVE_SCORE("negative_score"),
@@ -59,6 +68,9 @@ class GameService(
     @Transactional
     fun finish(dateTime: Instant, results: List<FinishGameResultDTO>): Game {
         validate(results.isNotEmpty(), RejectionReason.NO_RESULTS) { "A partida precisa ter pelo menos um resultado" }
+        validate(!dateTime.isAfter(clock.instant().plus(FUTURE_TOLERANCE)), RejectionReason.FUTURE_DATE) {
+            "Data da partida não pode estar no futuro"
+        }
         validate(results.all { it.faction.isNotBlank() }, RejectionReason.BLANK_FACTION) { "Facção não pode ser vazia" }
         val invalid = results.map { it.faction.trim() }.filter { Factions.official(it) == null }.distinctBy { normalizeFaction(it) }
         validate(invalid.isEmpty(), RejectionReason.INVALID_FACTION) { "Facção inválida: ${invalid.joinToString()}" }

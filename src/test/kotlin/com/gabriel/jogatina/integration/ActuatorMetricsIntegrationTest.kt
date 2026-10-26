@@ -106,7 +106,7 @@ class ActuatorMetricsIntegrationTest {
         val finalizadasAntes = valor(antes, "jogatina_games_finished_total")
         val invalidasAntes = valor(antes, "jogatina_games_finish_rejected_total", """reason="invalid_faction"""")
         // Todos os motivos aparecem desde o início, mesmo zerados.
-        listOf("no_results", "blank_faction", "invalid_faction", "negative_score", "duplicate_player", "unknown_player")
+        listOf("no_results", "future_date", "blank_faction", "invalid_faction", "negative_score", "duplicate_player", "unknown_player")
             .forEach { assertTrue(antes.contains("""reason="$it"""")) { "motivo ausente: $it" } }
 
         finalizar(ana, "Marqueses").expectStatus().isCreated
