@@ -3,19 +3,15 @@ package com.gabriel.jogatina
 import com.gabriel.jogatina.dtos.PlayerFactionStatsDTO
 import com.gabriel.jogatina.dtos.PlayerRankingDTO
 import com.gabriel.jogatina.dtos.PlayerRankingDetailDTO
-import com.gabriel.jogatina.models.GameResult
-import com.gabriel.jogatina.models.Player
-import com.gabriel.jogatina.repositories.PlayerRepository
-import com.gabriel.jogatina.repositories.ResultRepository
+import com.gabriel.jogatina.repositories.DashboardQueries
+import com.gabriel.jogatina.repositories.PlayerTotalsRow
 import com.gabriel.jogatina.services.Period
-import com.gabriel.jogatina.services.groupByFaction
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 class RankingService(
-    private val playerRepository: PlayerRepository,
-    private val resultRepository: ResultRepository
+    private val dashboardQueries: DashboardQueries
 ) {
 
     /**
@@ -30,18 +26,14 @@ class RankingService(
      */
     @Transactional(readOnly = true)
     fun getRanking(period: Period = Period()): List<PlayerRankingDTO> {
-        val allPlayers = playerRepository.findAll().toList()
-        val allResults = resultRepository.findInPeriod(period.from, period.to)
-
-        return allPlayers.map { player ->
-            val playerResults = allResults.filter { it.player?.id == player.id }
-            buildPlayerRanking(player, playerResults)
-        }.sortedWith(
-            compareBy<PlayerRankingDTO> { -it.totalVictories }
-                .thenBy { -it.totalScore }
-                .thenBy { -it.winPercentage }
-                .thenBy { -it.differentFactions }
-        )
+        return dashboardQueries.playerTotals(period)
+            .map { buildPlayerRanking(it) }
+            .sortedWith(
+                compareBy<PlayerRankingDTO> { -it.totalVictories }
+                    .thenBy { -it.totalScore }
+                    .thenBy { -it.winPercentage }
+                    .thenBy { -it.differentFactions }
+            )
     }
 
     /**
@@ -51,22 +43,18 @@ class RankingService(
      */
     @Transactional(readOnly = true)
     fun getPlayerRanking(playerId: Long, period: Period = Period()): PlayerRankingDetailDTO? {
-        val player = playerRepository.findById(playerId).orElse(null) ?: return null
-        val allResults = resultRepository.findInPeriod(period.from, period.to)
-        val playerResults = allResults.filter { it.player?.id == playerId }
+        val totals = dashboardQueries.playerTotals(period, playerId).firstOrNull() ?: return null
 
-        val ranking = buildPlayerRanking(player, playerResults)
-        val factions = groupByFaction(playerResults)
-            .map { (faction, results) ->
-                val victories = results.count { it.won }
-                val score = results.sumOf { it.score }
+        val ranking = buildPlayerRanking(totals)
+        val factions = dashboardQueries.factionTotals(period, playerId = playerId)
+            .map {
                 PlayerFactionStatsDTO(
-                    faction = faction,
-                    totalGames = results.size,
-                    totalVictories = victories,
-                    winPercentage = (victories.toDouble() / results.size) * 100,
-                    totalScore = score,
-                    averageScore = score.toDouble() / results.size
+                    faction = it.faction,
+                    totalGames = it.games,
+                    totalVictories = it.victories,
+                    winPercentage = (it.victories.toDouble() / it.games) * 100,
+                    totalScore = it.score,
+                    averageScore = it.score.toDouble() / it.games
                 )
             }
             .sortedWith(
@@ -89,27 +77,23 @@ class RankingService(
     }
 
     /**
-     * Constrói o DTO de ranking para um jogador baseado em seus resultados
+     * Constrói o DTO de ranking para um jogador a partir dos totais do banco
      */
-    private fun buildPlayerRanking(player: Player, playerResults: List<GameResult>): PlayerRankingDTO {
-        val totalVictories = playerResults.count { it.won }
-        val totalGames = playerResults.size
-        val winPercentage = if (totalGames > 0) {
-            (totalVictories.toDouble() / totalGames) * 100
+    private fun buildPlayerRanking(totals: PlayerTotalsRow): PlayerRankingDTO {
+        val winPercentage = if (totals.games > 0) {
+            (totals.victories.toDouble() / totals.games) * 100
         } else {
             0.0
         }
-        val differentFactions = groupByFaction(playerResults).size
-        val totalScore = playerResults.sumOf { it.score }
 
         return PlayerRankingDTO(
-            playerId = player.id ?: 0,
-            playerName = player.name,
-            totalVictories = totalVictories,
-            totalGames = totalGames,
+            playerId = totals.playerId,
+            playerName = totals.playerName,
+            totalVictories = totals.victories,
+            totalGames = totals.games,
             winPercentage = winPercentage,
-            differentFactions = differentFactions,
-            totalScore = totalScore
+            differentFactions = totals.differentFactions,
+            totalScore = totals.score
         )
     }
 }

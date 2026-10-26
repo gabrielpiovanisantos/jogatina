@@ -3,14 +3,14 @@ package com.gabriel.jogatina.services
 import com.gabriel.jogatina.dtos.FactionDetailDTO
 import com.gabriel.jogatina.dtos.FactionPlayerStatsDTO
 import com.gabriel.jogatina.dtos.FactionStatsDTO
-import com.gabriel.jogatina.models.GameResult
-import com.gabriel.jogatina.repositories.ResultRepository
+import com.gabriel.jogatina.repositories.DashboardQueries
+import com.gabriel.jogatina.repositories.FactionTotalsRow
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 class FactionService(
-    private val resultRepository: ResultRepository
+    private val dashboardQueries: DashboardQueries
 ) {
 
     /**
@@ -18,12 +18,12 @@ class FactionService(
      * partidas e nome.
      *
      * Facções que diferem só em maiúsculas ou espaços contam como a mesma
-     * (ver [groupByFaction]). Só contam as partidas do período.
+     * (ver [DashboardQueries]). Só contam as partidas do período.
      */
     @Transactional(readOnly = true)
     fun getFactions(period: Period = Period()): List<FactionStatsDTO> {
-        return groupByFaction(resultRepository.findInPeriod(period.from, period.to))
-            .map { (name, results) -> buildStats(name, results) }
+        return dashboardQueries.factionTotals(period)
+            .map { buildStats(it) }
             .sortedWith(
                 compareByDescending<FactionStatsDTO> { it.winPercentage }
                     .thenByDescending { it.totalVictories }
@@ -36,23 +36,19 @@ class FactionService(
     @Transactional(readOnly = true)
     fun getFaction(faction: String, period: Period = Period()): FactionDetailDTO? {
         val key = normalizeFaction(faction)
-        val results = resultRepository.findInPeriod(period.from, period.to).filter { normalizeFaction(it.faction) == key }
-        if (results.isEmpty()) return null
+        val totals = dashboardQueries.factionTotals(period, factionKey = key).firstOrNull() ?: return null
 
-        val stats = buildStats(factionDisplayName(results), results)
-        val players = results.groupBy { it.player!!.id }
-            .map { (_, playerResults) ->
-                val player = playerResults.first().player!!
-                val victories = playerResults.count { it.won }
-                val score = playerResults.sumOf { it.score }
+        val stats = buildStats(totals)
+        val players = dashboardQueries.factionPlayers(period, key)
+            .map {
                 FactionPlayerStatsDTO(
-                    playerId = player.id ?: 0,
-                    playerName = player.name,
-                    totalGames = playerResults.size,
-                    totalVictories = victories,
-                    winPercentage = percentage(victories, playerResults.size),
-                    totalScore = score,
-                    averageScore = score.toDouble() / playerResults.size
+                    playerId = it.playerId,
+                    playerName = it.playerName,
+                    totalGames = it.games,
+                    totalVictories = it.victories,
+                    winPercentage = percentage(it.victories, it.games),
+                    totalScore = it.score,
+                    averageScore = it.score.toDouble() / it.games
                 )
             }
             .sortedWith(
@@ -74,19 +70,15 @@ class FactionService(
         )
     }
 
-    private fun buildStats(name: String, results: List<GameResult>): FactionStatsDTO {
-        val victories = results.count { it.won }
-        val score = results.sumOf { it.score }
-        return FactionStatsDTO(
-            faction = name,
-            totalGames = results.size,
-            totalVictories = victories,
-            winPercentage = percentage(victories, results.size),
-            totalScore = score,
-            averageScore = score.toDouble() / results.size,
-            distinctPlayers = results.mapNotNull { it.player?.id }.distinct().size
-        )
-    }
+    private fun buildStats(totals: FactionTotalsRow) = FactionStatsDTO(
+        faction = totals.faction,
+        totalGames = totals.games,
+        totalVictories = totals.victories,
+        winPercentage = percentage(totals.victories, totals.games),
+        totalScore = totals.score,
+        averageScore = totals.score.toDouble() / totals.games,
+        distinctPlayers = totals.distinctPlayers
+    )
 
     private fun percentage(victories: Int, games: Int) = (victories.toDouble() / games) * 100
 }
