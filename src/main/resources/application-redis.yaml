@@ -1,0 +1,23 @@
+# Cache dos dashboards no Redis. Ative com SPRING_PROFILES_ACTIVE=...,redis
+# e aponte o servidor com SPRING_DATA_REDIS_HOST / SPRING_DATA_REDIS_PORT.
+spring:
+  cache:
+    type: redis
+    # Criados na subida, para as métricas cache_gets/puts/evictions existirem desde o início.
+    cache-names: ranking,rankingJogador,faccoes,faccao
+    redis:
+      # Rede de segurança: as escritas já apagam o cache; o TTL só limita um dado velho
+      # que escape da invalidação (ex.: leitura que começou antes de um commit).
+      time-to-live: 10m
+      key-prefix: "jogatina:"
+      enable-statistics: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 500ms
+
+management:
+  health:
+    redis:
+      enabled: true

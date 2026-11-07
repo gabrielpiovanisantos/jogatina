@@ -19,6 +19,10 @@ spring:
   flyway:
     baseline-on-migrate: true
 
+  # Cache dos dashboards desligado por padrão (produção e testes); o perfil "redis" liga.
+  cache:
+    type: none
+
 server:
   tomcat:
     # Sem o registro de MBeans, o Tomcat não publica as métricas de threads (tomcat_threads_*).
@@ -26,6 +30,10 @@ server:
       enabled: true
 
 management:
+  health:
+    redis:
+      # Sem o perfil "redis" não há Redis; sem isto o health ficaria DOWN.
+      enabled: false
   endpoints:
     web:
       exposure:

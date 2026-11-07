@@ -5,6 +5,8 @@ import com.gabriel.jogatina.dtos.FactionPlayerStatsDTO
 import com.gabriel.jogatina.dtos.FactionStatsDTO
 import com.gabriel.jogatina.repositories.DashboardQueries
 import com.gabriel.jogatina.repositories.FactionTotalsRow
+import com.gabriel.jogatina.cache.DashboardCaches
+import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -20,6 +22,7 @@ class FactionService(
      * Facções que diferem só em maiúsculas ou espaços contam como a mesma
      * (ver [DashboardQueries]). Só contam as partidas do período.
      */
+    @Cacheable(DashboardCaches.FACTIONS, key = "#period.toString()")
     @Transactional(readOnly = true)
     fun getFactions(period: Period = Period()): List<FactionStatsDTO> {
         return dashboardQueries.factionTotals(period)
@@ -33,6 +36,12 @@ class FactionService(
     }
 
     /** Detalhe de uma facção (ignora maiúsculas e minúsculas), ou null se ninguém jogou com ela no período. */
+    // A chave usa o nome normalizado: "Malandro" e " malandro" são a mesma facção.
+    @Cacheable(
+        DashboardCaches.FACTION,
+        key = "T(com.gabriel.jogatina.services.FactionGroupingKt).normalizeFaction(#faction) + '|' + #period.toString()",
+        unless = "#result == null"
+    )
     @Transactional(readOnly = true)
     fun getFaction(faction: String, period: Period = Period()): FactionDetailDTO? {
         val key = normalizeFaction(faction)

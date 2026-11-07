@@ -1,5 +1,6 @@
 package com.gabriel.jogatina.services
 
+import com.gabriel.jogatina.cache.DashboardCache
 import com.gabriel.jogatina.controllers.SetupPlayerDTO
 import com.gabriel.jogatina.models.Player
 import com.gabriel.jogatina.repositories.PlayerRepository
@@ -7,7 +8,10 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
-class SetupService(private val playerRepository: PlayerRepository) {
+class SetupService(
+    private val playerRepository: PlayerRepository,
+    private val dashboardCache: DashboardCache
+) {
 
     @Transactional
     fun organize(requested: List<SetupPlayerDTO>): List<List<SetupPlayerDTO>> {
@@ -21,7 +25,11 @@ class SetupService(private val playerRepository: PlayerRepository) {
         // Players are identified by name: the ids sent by the frontend are temporary,
         // so each name is looked up and registered on first use to get its real id.
         val players = names.map { name ->
-            val player = playerRepository.findByNameIgnoreCase(name) ?: playerRepository.save(Player(name = name))
+            val player = playerRepository.findByNameIgnoreCase(name)
+                ?: playerRepository.save(Player(name = name)).also {
+                    // Jogador novo aparece zerado no ranking: os caches precisam saber dele.
+                    dashboardCache.invalidateAfterCommit()
+                }
             SetupPlayerDTO(id = player.id, name = player.name)
         }
 

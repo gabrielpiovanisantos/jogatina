@@ -1,5 +1,6 @@
 package com.gabriel.jogatina.services
 
+import com.gabriel.jogatina.cache.DashboardCache
 import com.gabriel.jogatina.controllers.FinishGameResultDTO
 import com.gabriel.jogatina.models.Game
 import com.gabriel.jogatina.models.GameResult
@@ -19,6 +20,7 @@ import java.time.Instant
 class GameService(
     private val gameRepository: GameRepository,
     private val playerRepository: PlayerRepository,
+    private val dashboardCache: DashboardCache,
     private val clock: Clock,
     meterRegistry: MeterRegistry
 ) {
@@ -100,6 +102,7 @@ class GameService(
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
             override fun afterCommit() = finished.increment()
         })
+        dashboardCache.invalidateAfterCommit()
         return saved
     }
 }

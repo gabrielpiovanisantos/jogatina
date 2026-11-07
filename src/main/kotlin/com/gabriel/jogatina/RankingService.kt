@@ -6,6 +6,8 @@ import com.gabriel.jogatina.dtos.PlayerRankingDetailDTO
 import com.gabriel.jogatina.repositories.DashboardQueries
 import com.gabriel.jogatina.repositories.PlayerTotalsRow
 import com.gabriel.jogatina.services.Period
+import com.gabriel.jogatina.cache.DashboardCaches
+import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -24,6 +26,7 @@ class RankingService(
      * Ordenado por número de vitórias (decrescente). Só contam as partidas do
      * período; quem não jogou nele aparece zerado.
      */
+    @Cacheable(DashboardCaches.RANKING, key = "#period.toString()")
     @Transactional(readOnly = true)
     fun getRanking(period: Period = Period()): List<PlayerRankingDTO> {
         return dashboardQueries.playerTotals(period)
@@ -41,6 +44,7 @@ class RankingService(
      * na mesma ordem dos dashboards de facção. Só contam as partidas do período;
      * sem partidas nele, volta zerado (null só para jogador inexistente).
      */
+    @Cacheable(DashboardCaches.PLAYER_RANKING, key = "#playerId + '|' + #period.toString()", unless = "#result == null")
     @Transactional(readOnly = true)
     fun getPlayerRanking(playerId: Long, period: Period = Period()): PlayerRankingDetailDTO? {
         val totals = dashboardQueries.playerTotals(period, playerId).firstOrNull() ?: return null

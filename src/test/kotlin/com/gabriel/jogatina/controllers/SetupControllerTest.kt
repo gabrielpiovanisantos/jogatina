@@ -1,5 +1,7 @@
 package com.gabriel.jogatina.controllers
 
+import com.gabriel.jogatina.cache.DashboardCache
+import org.springframework.cache.support.NoOpCacheManager
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.*
 import org.mockito.Mockito.mock
@@ -17,7 +19,7 @@ class SetupControllerTest {
         if (invocation.method.name == "save") invocation.getArgument<Player>(0).apply { id = nextId++ } else null
     }
 
-    private val controller = SetupController(SetupService(playerRepository))
+    private val controller = SetupController(SetupService(playerRepository, DashboardCache(NoOpCacheManager())))
 
     private fun createPlayers(count: Int): List<SetupPlayerDTO> {
         return (1..count).map { i ->
@@ -311,7 +313,7 @@ class SetupControllerTest {
             SetupPlayerDTO(id = 3, name = "Carla")
         )
 
-        val response = SetupController(SetupService(repository)).organize(SetupRequest(players = players))
+        val response = SetupController(SetupService(repository, DashboardCache(NoOpCacheManager()))).organize(SetupRequest(players = players))
 
         val result = (response.body as? SetupResponse) ?: error("Response body is null")
         assertEquals(SetupPlayerDTO(id = 7, name = "Ana"), result.groups.flatten().first())
