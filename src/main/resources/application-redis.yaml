@@ -15,9 +15,15 @@ spring:
     redis:
       host: localhost
       port: 6379
-      timeout: 500ms
+      # Curto: com o Redis fora, só a leitura que abre o disjuntor espera isso.
+      timeout: 100ms
+      connect-timeout: 100ms
 
-management:
-  health:
-    redis:
-      enabled: true
+# Por quanto tempo as leituras vão direto ao banco depois de uma falha do Redis.
+jogatina:
+  cache:
+    disjuntor: 10s
+
+# O Redis fica fora do health de propósito: cache fora do ar não pode marcar o
+# serviço como DOWN (o banco continua atendendo). A saúde do cache aparece nas
+# métricas jogatina_cache_available e jogatina_cache_errors_total.

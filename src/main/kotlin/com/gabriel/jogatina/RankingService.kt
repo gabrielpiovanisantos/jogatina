@@ -26,7 +26,7 @@ class RankingService(
      * Ordenado por número de vitórias (decrescente). Só contam as partidas do
      * período; quem não jogou nele aparece zerado.
      */
-    @Cacheable(DashboardCaches.RANKING, key = "#period.toString()")
+    @Cacheable(DashboardCaches.RANKING, key = "#period.toString()", condition = DashboardCaches.SE_DISPONIVEL)
     @Transactional(readOnly = true)
     fun getRanking(period: Period = Period()): List<PlayerRankingDTO> {
         return dashboardQueries.playerTotals(period)
@@ -44,7 +44,12 @@ class RankingService(
      * na mesma ordem dos dashboards de facção. Só contam as partidas do período;
      * sem partidas nele, volta zerado (null só para jogador inexistente).
      */
-    @Cacheable(DashboardCaches.PLAYER_RANKING, key = "#playerId + '|' + #period.toString()", unless = "#result == null")
+    @Cacheable(
+        DashboardCaches.PLAYER_RANKING,
+        key = "#playerId + '|' + #period.toString()",
+        condition = DashboardCaches.SE_DISPONIVEL,
+        unless = "#result == null"
+    )
     @Transactional(readOnly = true)
     fun getPlayerRanking(playerId: Long, period: Period = Period()): PlayerRankingDetailDTO? {
         val totals = dashboardQueries.playerTotals(period, playerId).firstOrNull() ?: return null

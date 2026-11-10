@@ -22,7 +22,7 @@ class FactionService(
      * Facções que diferem só em maiúsculas ou espaços contam como a mesma
      * (ver [DashboardQueries]). Só contam as partidas do período.
      */
-    @Cacheable(DashboardCaches.FACTIONS, key = "#period.toString()")
+    @Cacheable(DashboardCaches.FACTIONS, key = "#period.toString()", condition = DashboardCaches.SE_DISPONIVEL)
     @Transactional(readOnly = true)
     fun getFactions(period: Period = Period()): List<FactionStatsDTO> {
         return dashboardQueries.factionTotals(period)
@@ -40,6 +40,7 @@ class FactionService(
     @Cacheable(
         DashboardCaches.FACTION,
         key = "T(com.gabriel.jogatina.services.FactionGroupingKt).normalizeFaction(#faction) + '|' + #period.toString()",
+        condition = DashboardCaches.SE_DISPONIVEL,
         unless = "#result == null"
     )
     @Transactional(readOnly = true)
