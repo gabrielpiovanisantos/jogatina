@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus
 import com.gabriel.jogatina.models.Player
 import com.gabriel.jogatina.repositories.PlayerRepository
 import com.gabriel.jogatina.services.SetupService
+import com.gabriel.jogatina.events.EventLog
 
 class SetupControllerTest {
 
@@ -21,7 +22,7 @@ class SetupControllerTest {
         if (invocation.method.name == "save") invocation.getArgument<Player>(0).apply { id = nextId++ } else null
     }
 
-    private val controller = SetupController(SetupService(playerRepository, DashboardCache(NoOpCacheManager(), SimpleMeterRegistry(), Duration.ofSeconds(10))))
+    private val controller = SetupController(SetupService(playerRepository, DashboardCache(NoOpCacheManager(), SimpleMeterRegistry(), Duration.ofSeconds(10)), mock(EventLog::class.java)))
 
     private fun createPlayers(count: Int): List<SetupPlayerDTO> {
         return (1..count).map { i ->
@@ -315,7 +316,7 @@ class SetupControllerTest {
             SetupPlayerDTO(id = 3, name = "Carla")
         )
 
-        val response = SetupController(SetupService(repository, DashboardCache(NoOpCacheManager(), SimpleMeterRegistry(), Duration.ofSeconds(10)))).organize(SetupRequest(players = players))
+        val response = SetupController(SetupService(repository, DashboardCache(NoOpCacheManager(), SimpleMeterRegistry(), Duration.ofSeconds(10)), mock(EventLog::class.java))).organize(SetupRequest(players = players))
 
         val result = (response.body as? SetupResponse) ?: error("Response body is null")
         assertEquals(SetupPlayerDTO(id = 7, name = "Ana"), result.groups.flatten().first())

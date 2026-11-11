@@ -2,6 +2,9 @@ package com.gabriel.jogatina.services
 
 import com.gabriel.jogatina.cache.DashboardCache
 import com.gabriel.jogatina.controllers.SetupPlayerDTO
+import com.gabriel.jogatina.events.EntityTypes
+import com.gabriel.jogatina.events.EventLog
+import com.gabriel.jogatina.events.EventTypes
 import com.gabriel.jogatina.models.Player
 import com.gabriel.jogatina.repositories.PlayerRepository
 import org.springframework.stereotype.Service
@@ -10,7 +13,8 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class SetupService(
     private val playerRepository: PlayerRepository,
-    private val dashboardCache: DashboardCache
+    private val dashboardCache: DashboardCache,
+    private val eventLog: EventLog
 ) {
 
     @Transactional
@@ -29,6 +33,7 @@ class SetupService(
                 ?: playerRepository.save(Player(name = name)).also {
                     // Jogador novo aparece zerado no ranking: os caches precisam saber dele.
                     dashboardCache.invalidateAfterCommit()
+                    eventLog.record(EventTypes.PLAYER_REGISTERED, EntityTypes.PLAYER, it.id!!, mapOf("name" to it.name))
                 }
             SetupPlayerDTO(id = player.id, name = player.name)
         }

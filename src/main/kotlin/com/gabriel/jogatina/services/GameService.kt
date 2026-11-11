@@ -2,6 +2,9 @@ package com.gabriel.jogatina.services
 
 import com.gabriel.jogatina.cache.DashboardCache
 import com.gabriel.jogatina.controllers.FinishGameResultDTO
+import com.gabriel.jogatina.events.EntityTypes
+import com.gabriel.jogatina.events.EventLog
+import com.gabriel.jogatina.events.EventTypes
 import com.gabriel.jogatina.models.Game
 import com.gabriel.jogatina.models.GameResult
 import com.gabriel.jogatina.repositories.GameRepository
@@ -21,6 +24,7 @@ class GameService(
     private val gameRepository: GameRepository,
     private val playerRepository: PlayerRepository,
     private val dashboardCache: DashboardCache,
+    private val eventLog: EventLog,
     private val clock: Clock,
     meterRegistry: MeterRegistry
 ) {
@@ -98,6 +102,18 @@ class GameService(
             )
         }
         val saved = gameRepository.save(game)
+        eventLog.record(
+            EventTypes.GAME_FINISHED, EntityTypes.GAME, saved.id!!,
+            mapOf(
+                "dateTime" to dateTime.toString(),
+                "results" to saved.gameResults.map {
+                    mapOf(
+                        "playerId" to it.player?.id, "name" to it.player?.name,
+                        "score" to it.score, "faction" to it.faction, "won" to it.won
+                    )
+                }
+            )
+        )
         // Conta só depois do commit, para um rollback não inflar a métrica.
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
             override fun afterCommit() = finished.increment()

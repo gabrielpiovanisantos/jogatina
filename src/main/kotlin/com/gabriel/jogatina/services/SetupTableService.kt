@@ -1,6 +1,9 @@
 package com.gabriel.jogatina.services
 
 import com.gabriel.jogatina.controllers.SetupPlayerDTO
+import com.gabriel.jogatina.events.EntityTypes
+import com.gabriel.jogatina.events.EventLog
+import com.gabriel.jogatina.events.EventTypes
 import com.gabriel.jogatina.models.SetupTable
 import com.gabriel.jogatina.models.SetupTablePlayer
 import com.gabriel.jogatina.repositories.SetupTablePlayerRepository
@@ -23,6 +26,7 @@ class SetupTableService(
     private val tables: SetupTableRepository,
     private val tablePlayers: SetupTablePlayerRepository,
     private val setupService: SetupService,
+    private val eventLog: EventLog,
     private val clock: Clock
 ) {
     private val random = SecureRandom()
@@ -39,7 +43,12 @@ class SetupTableService(
 
         var id = newId()
         while (tables.existsById(id)) id = newId()
-        return tables.save(SetupTable(id = id, date = date, game = gameName, expectedPlayers = expectedPlayers, createdAt = clock.instant()))
+        val table = tables.save(SetupTable(id = id, date = date, game = gameName, expectedPlayers = expectedPlayers, createdAt = clock.instant()))
+        eventLog.record(
+            EventTypes.SETUP_TABLE_CREATED, EntityTypes.SETUP_TABLE, id,
+            mapOf("date" to date.toString(), "game" to gameName, "expectedPlayers" to expectedPlayers)
+        )
+        return table
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +71,10 @@ class SetupTableService(
             throw IllegalArgumentException("Esse jogador já está na lista!")
         }
         table.players.add(player)
+        eventLog.record(
+            EventTypes.SETUP_TABLE_PLAYER_ADDED, EntityTypes.SETUP_TABLE, id,
+            mapOf("playerId" to player.id, "name" to trimmed)
+        )
         return table
     }
 
@@ -72,6 +85,10 @@ class SetupTableService(
         table.players.find { it.id == playerId }?.let {
             table.players.remove(it)
             tablePlayers.delete(it)
+            eventLog.record(
+                EventTypes.SETUP_TABLE_PLAYER_REMOVED, EntityTypes.SETUP_TABLE, id,
+                mapOf("playerId" to it.id, "name" to it.name)
+            )
         }
         return table
     }
@@ -80,7 +97,12 @@ class SetupTableService(
     @Transactional
     fun organize(id: String): List<List<SetupPlayerDTO>>? {
         val table = tables.findById(id).orElse(null) ?: return null
-        return setupService.organize(table.players.map { SetupPlayerDTO(name = it.name) })
+        val groups = setupService.organize(table.players.map { SetupPlayerDTO(name = it.name) })
+        eventLog.record(
+            EventTypes.SETUP_TABLE_ORGANIZED, EntityTypes.SETUP_TABLE, id,
+            mapOf("groups" to groups.map { group -> group.map { it.name } })
+        )
+        return groups
     }
 
     private fun newId(): String = (1..ID_LENGTH).map { ID_ALPHABET[random.nextInt(ID_ALPHABET.length)] }.joinToString("")

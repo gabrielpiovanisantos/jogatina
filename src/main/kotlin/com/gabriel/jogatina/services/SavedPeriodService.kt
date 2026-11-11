@@ -1,5 +1,8 @@
 package com.gabriel.jogatina.services
 
+import com.gabriel.jogatina.events.EntityTypes
+import com.gabriel.jogatina.events.EventLog
+import com.gabriel.jogatina.events.EventTypes
 import com.gabriel.jogatina.models.SavedPeriod
 import com.gabriel.jogatina.repositories.SavedPeriodRepository
 import org.springframework.dao.DataIntegrityViolationException
@@ -8,29 +11,38 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
 @Service
-class SavedPeriodService(private val repository: SavedPeriodRepository) {
+class SavedPeriodService(
+    private val repository: SavedPeriodRepository,
+    private val eventLog: EventLog
+) {
 
     @Transactional(readOnly = true)
     fun list(): List<SavedPeriod> = repository.findAllByOrderByFromDescIdDesc()
 
     @Transactional
     fun create(name: String?, from: Instant?, to: Instant?): SavedPeriod =
-        save(SavedPeriod(name = "", from = Instant.EPOCH), name, from, to)
+        save(SavedPeriod(name = "", from = Instant.EPOCH), name, from, to).also { record(EventTypes.PERIOD_CREATED, it) }
 
     /** null se o período não existe. */
     @Transactional
     fun update(id: Long, name: String?, from: Instant?, to: Instant?): SavedPeriod? {
         val period = repository.findById(id).orElse(null) ?: return null
-        return save(period, name, from, to)
+        return save(period, name, from, to).also { record(EventTypes.PERIOD_UPDATED, it) }
     }
 
     /** false se o período não existe. */
     @Transactional
     fun delete(id: Long): Boolean {
-        if (!repository.existsById(id)) return false
-        repository.deleteById(id)
+        val period = repository.findById(id).orElse(null) ?: return false
+        repository.delete(period)
+        record(EventTypes.PERIOD_DELETED, period)
         return true
     }
+
+    private fun record(type: String, period: SavedPeriod) = eventLog.record(
+        type, EntityTypes.PERIOD, period.id!!,
+        mapOf("name" to period.name, "from" to period.from.toString(), "to" to period.to?.toString())
+    )
 
     private fun save(period: SavedPeriod, name: String?, from: Instant?, to: Instant?): SavedPeriod {
         val trimmed = name?.trim().orEmpty()
