@@ -178,4 +178,44 @@ class EventsIntegrationTest {
         client.get().uri("/api/events?limit=1001").exchange().expectStatus().isBadRequest
         client.get().uri("/api/events?entityId=abc").exchange().expectStatus().isBadRequest
     }
+
+    /** Evento gravado há [segundosAtras] segundos, direto no banco (para não esperar a margem). */
+    private fun eventoAntigo(tipo: String, segundosAtras: Long = 60) = jdbcTemplate.update(
+        "insert into events (occurred_at, type, entity_type, entity_id) values (now() - make_interval(secs => ?), ?, 'setup_table', 'x')",
+        segundosAtras.toDouble(), tipo
+    )
+
+    @Test
+    fun `given a cursor then returns the events after it, oldest first, page by page`() {
+        (1..5).forEach { eventoAntigo("e$it", segundosAtras = 100L - it) }
+
+        val pagina1 = eventos("?after=0&limit=2")
+        assertEquals(listOf("e1", "e2"), pagina1.map { it["type"] })
+        val cursor = pagina1.last()["id"]
+        assertEquals(listOf("e3", "e4", "e5"), tipos("?after=$cursor"))
+        assertEquals(emptyList<Any>(), tipos("?after=5"))
+    }
+
+    @Test
+    fun `given a cursor then leaves out events newer than the margin, to not skip a late commit`() {
+        eventoAntigo("antigo")
+        criarMesa() // acabou de acontecer: fica para a próxima leitura
+
+        assertEquals(listOf("antigo"), tipos("?after=0"))
+        // Sem cursor (histórico), aparece tudo
+        assertEquals(listOf("setup_table.created", "antigo"), tipos())
+    }
+
+    @Test
+    fun `given a cursor and an entity then filters both`() {
+        eventoAntigo("da-x")
+        jdbcTemplate.update("insert into events (occurred_at, type, entity_type, entity_id) values (now() - interval '1 minute', 'da-y', 'setup_table', 'y')")
+
+        assertEquals(listOf("da-y"), tipos("?after=0&entityType=setup_table&entityId=y"))
+    }
+
+    @Test
+    fun `given a negative cursor then responds 400`() {
+        client.get().uri("/api/events?after=-1").exchange().expectStatus().isBadRequest
+    }
 }

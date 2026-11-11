@@ -6,8 +6,10 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import org.springframework.beans.factory.annotation.Value
 import java.sql.Timestamp
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 
 /** Tipos de entidade usados em [EventLog.record]. */
@@ -49,7 +51,8 @@ data class Event(
 class EventLog(
     private val jdbc: JdbcTemplate,
     private val jsonMapper: JsonMapper,
-    private val clock: Clock
+    private val clock: Clock,
+    @Value("\${jogatina.events.margem:5s}") private val margem: Duration
 ) {
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -60,16 +63,29 @@ class EventLog(
         )
     }
 
-    /** Mais recentes primeiro; filtra pela entidade se [entityType] (e opcionalmente [entityId]) vierem. */
+    /**
+     * Sem [after]: os mais recentes primeiro (para olhar o histórico).
+     * Com [after]: os de id maior que ele, em ordem crescente, para um consumidor
+     * que guarda o último id lido e pede o que veio depois (cursor).
+     *
+     * Com cursor, só entram eventos com mais de [margem]: os ids nascem no insert,
+     * mas as transações confirmam fora de ordem. Sem a margem, um consumidor podia
+     * ler o 5, avançar o cursor e nunca ver o 4 que confirmou logo depois.
+     * Filtra pela entidade se [entityType] (e opcionalmente [entityId]) vierem.
+     */
     @Transactional(readOnly = true)
-    fun list(entityType: String?, entityId: String?, limit: Int): List<Event> {
+    fun list(entityType: String?, entityId: String?, after: Long?, limit: Int): List<Event> {
         val where = mutableListOf<String>()
         val args = mutableListOf<Any>()
+        if (after != null) {
+            where += "id > ?"; args += after
+            where += "occurred_at <= ?"; args += Timestamp.from(clock.instant().minus(margem))
+        }
         if (entityType != null) { where += "entity_type = ?"; args += entityType }
         if (entityId != null) { where += "entity_id = ?"; args += entityId }
         val sql = "select id, occurred_at, type, entity_type, entity_id, source, data::text as data from events" +
             (if (where.isEmpty()) "" else " where " + where.joinToString(" and ")) +
-            " order by id desc limit ?"
+            " order by id ${if (after == null) "desc" else "asc"} limit ?"
         args += limit
         return jdbc.query(sql, { rs, _ ->
             Event(
