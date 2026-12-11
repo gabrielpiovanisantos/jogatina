@@ -18,6 +18,7 @@ object EntityTypes {
     const val PLAYER = "player"
     const val GAME = "game"
     const val PERIOD = "period"
+    const val FACTION = "faction"
 }
 
 /** Tipos de evento: `<entidade>.<o que aconteceu>`, no passado. */
@@ -31,6 +32,7 @@ object EventTypes {
     const val PERIOD_CREATED = "period.created"
     const val PERIOD_UPDATED = "period.updated"
     const val PERIOD_DELETED = "period.deleted"
+    const val FACTION_CREATED = "faction.created"
 }
 
 data class Event(

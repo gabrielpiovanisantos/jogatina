@@ -18,12 +18,14 @@ Faz parte de um conjunto de repositórios trabalhado por sessões coordenadas: v
 - Pacotes por camada: `controllers/` → `services/` → `repositories/`, com `models/`, `dtos/`,
   `events/` e `cache/`. Consultas agregadas dos dashboards em `repositories/DashboardQueries.kt`
   (GROUP BY no banco, sem carregar entidades).
-- Esquema só por migration Flyway nova (`V8__…` é a próxima); nunca editar uma existente.
+- Esquema só por migration Flyway nova (`V9__…` é a próxima); nunca editar uma existente.
   `ddl-auto: validate`. Migration que muda dados ganha teste próprio (ver `FactionNamesMigrationTest`).
 - Toda ação que altera dados grava um evento no log só de inclusão (`events/EventLog.kt`, tabela
   `events` com trigger que recusa UPDATE/DELETE).
-- Facções: só as 10 oficiais em português (`services/Factions.kt`), comparadas sem diferenciar
-  maiúsculas e sem espaços nas pontas, gravando a grafia oficial; inválida → 400.
+- Facções: catálogo em `services/FactionCatalog.kt` = as 13 oficiais em português
+  (`services/Factions.kt`, ordem do manual) + as fan-made cadastradas por `POST /api/factions`
+  (tabela `custom_factions`). Comparadas sem diferenciar maiúsculas e sem espaços nas pontas,
+  gravando a grafia do catálogo; fora do catálogo → 400 no finish; nome repetido → 409.
 - Hora pelo `Clock` injetado (o finish recusa datas no futuro, com tolerância de ~5 min).
 - Testes de integração em `src/test/.../integration/`, um por funcionalidade; padrão Given/When/Then
   do CLAUDE.md global nos testes novos. `FrontendContractIntegrationTest` protege o contrato usado

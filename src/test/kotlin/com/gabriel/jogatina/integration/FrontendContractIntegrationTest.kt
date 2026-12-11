@@ -15,6 +15,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -63,7 +64,7 @@ class FrontendContractIntegrationTest {
     @BeforeEach
     fun setUp() {
         client = WebTestClient.bindToServer().baseUrl("http://localhost:$port").build()
-        jdbcTemplate.execute("TRUNCATE games, game_results, players RESTART IDENTITY CASCADE")
+        jdbcTemplate.execute("TRUNCATE games, game_results, players, custom_factions RESTART IDENTITY CASCADE")
     }
 
     private data class Resultado(val jogador: String, val faccao: String, val pontos: Int, val venceu: Boolean)
@@ -279,6 +280,58 @@ class FrontendContractIntegrationTest {
                 .expectBody(String::class.java).isEqualTo("Facção não pode ser vazia")
 
             assert(jdbcTemplate.queryForObject("select count(*) from games", Int::class.java) == 0)
+        }
+    }
+
+    @Nested
+    inner class Factions {
+        @Test
+        fun `when registering a fan-made faction then responds 201 with a name field and lists it as a plain string`() {
+            // When
+            val resposta =
+                client
+                    .post()
+                    .uri("/api/factions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue("""{"name":"Ordem dos Morcegos"}""")
+                    .exchange()
+
+            // Then
+            resposta
+                .expectStatus()
+                .isCreated
+                .expectBody()
+                .json("""{"name":"Ordem dos Morcegos"}""", JsonCompareMode.STRICT)
+            client
+                .get()
+                .uri("/api/factions")
+                .exchange()
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$[-1]")
+                .isEqualTo("Ordem dos Morcegos")
+        }
+
+        @Test
+        fun `given an existing faction when registering it again then responds 409 with a plain text message`() {
+            // When
+            val resposta =
+                client
+                    .post()
+                    .uri("/api/factions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue("""{"name":"marqueses"}""")
+                    .exchange()
+
+            // Then
+            resposta
+                .expectStatus()
+                .isEqualTo(409)
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.TEXT_PLAIN)
+                .expectBody(String::class.java)
+                .isEqualTo("Facção já existe: Marqueses")
         }
     }
 

@@ -25,6 +25,7 @@ class GameService(
     private val playerRepository: PlayerRepository,
     private val dashboardCache: DashboardCache,
     private val eventLog: EventLog,
+    private val factionCatalog: FactionCatalog,
     private val clock: Clock,
     meterRegistry: MeterRegistry,
 ) {
@@ -78,7 +79,8 @@ class GameService(
             "Data da partida não pode estar no futuro"
         }
         validate(results.all { it.faction.isNotBlank() }, RejectionReason.BLANK_FACTION) { "Facção não pode ser vazia" }
-        val invalid = results.map { it.faction.trim() }.filter { Factions.official(it) == null }.distinctBy { normalizeFaction(it) }
+        val resolve = factionCatalog.resolver()
+        val invalid = results.map { it.faction.trim() }.filter { resolve(it) == null }.distinctBy { normalizeFaction(it) }
         validate(invalid.isEmpty(), RejectionReason.INVALID_FACTION) { "Facção inválida: ${invalid.joinToString()}" }
         validate(results.all { it.points >= 0 }, RejectionReason.NEGATIVE_SCORE) { "Pontuação não pode ser negativa" }
 
@@ -96,7 +98,7 @@ class GameService(
                     game = game,
                     player = players.getValue(it.playerId),
                     score = it.points,
-                    faction = Factions.official(it.faction)!!,
+                    faction = resolve(it.faction)!!,
                     won = it.won,
                 ),
             )
