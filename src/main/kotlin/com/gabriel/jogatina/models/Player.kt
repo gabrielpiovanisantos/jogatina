@@ -14,4 +14,3 @@ class Player(
     var id: Long? = null,
     var name: String,
 )
-

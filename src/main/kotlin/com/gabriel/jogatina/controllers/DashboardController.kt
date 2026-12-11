@@ -18,21 +18,19 @@ import java.time.Instant
 @RestController
 @RequestMapping("/dashboard")
 class DashboardController(
-    private val rankingService: RankingService
+    private val rankingService: RankingService,
 ) {
     @GetMapping("/ranking")
     fun getRanking(
         @RequestParam(required = false) from: Instant? = null,
-        @RequestParam(required = false) to: Instant? = null
-    ): List<PlayerRankingDTO> {
-        return rankingService.getRanking(Period(from, to))
-    }
+        @RequestParam(required = false) to: Instant? = null,
+    ): List<PlayerRankingDTO> = rankingService.getRanking(Period(from, to))
 
     @GetMapping("/ranking/{playerId}")
     fun getPlayerRanking(
         @PathVariable playerId: Long,
         @RequestParam(required = false) from: Instant? = null,
-        @RequestParam(required = false) to: Instant? = null
+        @RequestParam(required = false) to: Instant? = null,
     ): ResponseEntity<PlayerRankingDetailDTO> {
         val ranking = rankingService.getPlayerRanking(playerId, Period(from, to))
             ?: return ResponseEntity.notFound().build()
@@ -40,8 +38,7 @@ class DashboardController(
     }
 
     @ExceptionHandler(IllegalArgumentException::class)
-    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> =
-        ResponseEntity.badRequest()
-            .contentType(MediaType("text", "plain", Charsets.UTF_8))
-            .body(e.message ?: "Entrada inválida")
+    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> = ResponseEntity.badRequest()
+        .contentType(MediaType("text", "plain", Charsets.UTF_8))
+        .body(e.message ?: "Entrada inválida")
 }

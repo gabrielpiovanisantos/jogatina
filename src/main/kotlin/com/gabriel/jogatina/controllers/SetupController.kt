@@ -1,23 +1,23 @@
 package com.gabriel.jogatina.controllers
 
+import com.gabriel.jogatina.services.SetupService
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import com.gabriel.jogatina.services.SetupService
 
 data class SetupPlayerDTO(
     val id: Long? = null,
-    val name: String
+    val name: String,
 )
 
 data class SetupRequest(
-    val players: List<SetupPlayerDTO>
+    val players: List<SetupPlayerDTO>,
 )
 
 data class SetupResponse(
-    val groups: List<List<SetupPlayerDTO>>
+    val groups: List<List<SetupPlayerDTO>>,
 )
 
 @RestController
@@ -37,4 +37,3 @@ class SetupController(private val setupService: SetupService) {
         }
     }
 }
-

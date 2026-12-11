@@ -14,7 +14,7 @@ data class PlayerTotalsRow(
     val games: Int,
     val victories: Int,
     val score: Int,
-    val differentFactions: Int
+    val differentFactions: Int,
 )
 
 /** Totais de uma facção (ou de uma facção de um jogador) no período. */
@@ -23,7 +23,7 @@ data class FactionTotalsRow(
     val games: Int,
     val victories: Int,
     val score: Int,
-    val distinctPlayers: Int
+    val distinctPlayers: Int,
 )
 
 /** Totais de um jogador numa facção, no período. */
@@ -32,7 +32,7 @@ data class FactionPlayerRow(
     val playerName: String,
     val games: Int,
     val victories: Int,
-    val score: Int
+    val score: Int,
 )
 
 /**
@@ -80,7 +80,7 @@ class DashboardQueries(private val jdbc: NamedParameterJdbcTemplate) {
                 games = rs.getInt("games"),
                 victories = rs.getInt("victories"),
                 score = rs.getInt("score"),
-                differentFactions = rs.getInt("factions")
+                differentFactions = rs.getInt("factions"),
             )
         }
     }
@@ -94,7 +94,7 @@ class DashboardQueries(private val jdbc: NamedParameterJdbcTemplate) {
         val params = params(period).addValue("playerId", playerId).addValue("factionKey", factionKey)
         val filters = listOfNotNull(
             if (factionKey != null) "$FACTION_KEY = :factionKey" else NOT_BLANK,
-            if (playerId != null) "r.player_id = :playerId" else null
+            if (playerId != null) "r.player_id = :playerId" else null,
         )
         val sql = """
             select $DISPLAY_NAME as faction,
@@ -131,7 +131,7 @@ class DashboardQueries(private val jdbc: NamedParameterJdbcTemplate) {
                 playerName = rs.getString("name"),
                 games = rs.getInt("games"),
                 victories = rs.getInt("victories"),
-                score = rs.getInt("score")
+                score = rs.getInt("score"),
             )
         }
     }
@@ -141,7 +141,7 @@ class DashboardQueries(private val jdbc: NamedParameterJdbcTemplate) {
         games = rs.getInt("games"),
         victories = rs.getInt("victories"),
         score = rs.getInt("score"),
-        distinctPlayers = rs.getInt("players")
+        distinctPlayers = rs.getInt("players"),
     )
 
     // Só entra no SQL o limite que existe: um "(:from is null or ...)" impediria o uso do índice em games(date).

@@ -29,8 +29,8 @@ class DashboardControllerTest {
                 totalGames = 2,
                 winPercentage = 100.0,
                 differentFactions = 2,
-                totalScore = 30
-            )
+                totalScore = 30,
+            ),
         )
         `when`(rankingService.getRanking()).thenReturn(ranking)
 
@@ -57,9 +57,9 @@ class DashboardControllerTest {
                     totalVictories = 2,
                     winPercentage = 100.0,
                     totalScore = 30,
-                    averageScore = 15.0
-                )
-            )
+                    averageScore = 15.0,
+                ),
+            ),
         )
         `when`(rankingService.getPlayerRanking(1L)).thenReturn(playerRanking)
 

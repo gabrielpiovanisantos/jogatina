@@ -27,8 +27,7 @@ class RankingServiceTest {
         rankingService = RankingService(dashboardQueries)
     }
 
-    private fun totals(id: Long, name: String, games: Int, victories: Int, score: Int, factions: Int) =
-        PlayerTotalsRow(id, name, games, victories, score, factions)
+    private fun totals(id: Long, name: String, games: Int, victories: Int, score: Int, factions: Int) = PlayerTotalsRow(id, name, games, victories, score, factions)
 
     @Test
     fun `given played games when getting the ranking then orders by victories then score`() {
@@ -36,8 +35,8 @@ class RankingServiceTest {
             listOf(
                 totals(2, "Bob", games = 3, victories = 1, score = 15, factions = 2),
                 totals(1, "Alice", games = 2, victories = 2, score = 30, factions = 2),
-                totals(3, "Carol", games = 3, victories = 1, score = 20, factions = 1)
-            )
+                totals(3, "Carol", games = 3, victories = 1, score = 20, factions = 1),
+            ),
         )
 
         val ranking = rankingService.getRanking()
@@ -54,7 +53,7 @@ class RankingServiceTest {
     @Test
     fun `given a player with no games when getting the ranking then returns zeroed statistics`() {
         `when`(dashboardQueries.playerTotals(Period())).thenReturn(
-            listOf(totals(3, "Carol", games = 0, victories = 0, score = 0, factions = 0))
+            listOf(totals(3, "Carol", games = 0, victories = 0, score = 0, factions = 0)),
         )
 
         val ranking = rankingService.getRanking()
@@ -70,13 +69,13 @@ class RankingServiceTest {
     @Test
     fun `given an existing player when getting a player ranking then returns that player statistics and factions`() {
         `when`(dashboardQueries.playerTotals(Period(), 1L)).thenReturn(
-            listOf(totals(1, "Alice", games = 3, victories = 2, score = 40, factions = 2))
+            listOf(totals(1, "Alice", games = 3, victories = 2, score = 40, factions = 2)),
         )
         `when`(dashboardQueries.factionTotals(Period(), playerId = 1L)).thenReturn(
             listOf(
                 FactionTotalsRow("Malandro", games = 1, victories = 0, score = 10, distinctPlayers = 1),
-                FactionTotalsRow("Marqueses", games = 2, victories = 2, score = 30, distinctPlayers = 1)
-            )
+                FactionTotalsRow("Marqueses", games = 2, victories = 2, score = 30, distinctPlayers = 1),
+            ),
         )
 
         val ranking = rankingService.getPlayerRanking(1L)!!

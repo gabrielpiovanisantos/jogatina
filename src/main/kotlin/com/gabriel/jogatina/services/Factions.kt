@@ -12,7 +12,7 @@ object Factions {
         "Ducado Subterrâneo",
         "Conspiração Corvídea",
         "Senhor das Centenas",
-        "Guardiões de Ferro"
+        "Guardiões de Ferro",
     )
 
     private val byKey = OFFICIAL.associateBy { normalizeFaction(it) }

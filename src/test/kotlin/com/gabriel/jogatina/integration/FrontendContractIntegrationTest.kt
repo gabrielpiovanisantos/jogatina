@@ -42,7 +42,7 @@ class FrontendContractIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -77,7 +77,7 @@ class FrontendContractIntegrationTest {
             val game = Game(date = Instant.parse(data))
             resultados.forEach {
                 game.gameResults.add(
-                    GameResult(game = game, player = jogadores.getValue(it.jogador), score = it.pontos, faction = it.faccao, won = it.venceu)
+                    GameResult(game = game, player = jogadores.getValue(it.jogador), score = it.pontos, faction = it.faccao, won = it.venceu),
                 )
             }
             gameRepository.save(game)
@@ -87,20 +87,20 @@ class FrontendContractIntegrationTest {
             "2026-09-01T20:00:00Z",
             Resultado("Ana", "Marqueses", 30, true),
             Resultado("Bruno", "Dinastia das Rapinas", 22, false),
-            Resultado("Carla", "Aliança da Floresta", 18, false)
+            Resultado("Carla", "Aliança da Floresta", 18, false),
         )
         partida(
             "2026-09-08T20:00:00Z",
             Resultado("Ana", "Dinastia das Rapinas", 25, false),
             Resultado("Bruno", "Malandro", 30, true),
             Resultado("Carla", "Marqueses", 20, false),
-            Resultado("Diego", "Lagartos Cultistas", 10, false)
+            Resultado("Diego", "Lagartos Cultistas", 10, false),
         )
         partida(
             "2026-09-15T20:00:00Z",
             Resultado("Ana", "Malandro", 28, true),
             Resultado("Carla", "Companhia Ribeirinha", 15, false),
-            Resultado("Diego", "Lagartos Cultistas", 12, false)
+            Resultado("Diego", "Lagartos Cultistas", 12, false),
         )
 
         return jogadores.mapValues { it.value.id!! }
@@ -111,8 +111,7 @@ class FrontendContractIntegrationTest {
         .bodyValue(body)
         .exchange()
 
-    private fun jogadoresJson(n: Int) =
-        (1..n).joinToString(",", "[", "]") { """{"id":$it,"name":"Jogador $it"}""" }
+    private fun jogadoresJson(n: Int) = (1..n).joinToString(",", "[", "]") { """{"id":$it,"name":"Jogador $it"}""" }
 
     @Nested
     inner class OrganizeTables {
@@ -187,8 +186,7 @@ class FrontendContractIntegrationTest {
             .bodyValue(body)
             .exchange()
 
-        private fun resultado(playerId: Long, faction: String, points: Int, won: Boolean) =
-            """{"playerId":$playerId,"faction":"$faction","points":$points,"won":$won}"""
+        private fun resultado(playerId: Long, faction: String, points: Int, won: Boolean) = """{"playerId":$playerId,"faction":"$faction","points":$points,"won":$won}"""
 
         @Test
         fun `given registered players when finishing a game in the RegistrarPartida format then saves it and counts it in the ranking`() {
@@ -199,7 +197,7 @@ class FrontendContractIntegrationTest {
                 """{"dateTime":"2026-10-01T20:00:00.000Z","results":[
                     ${resultado(ana, "Marqueses", 30, true)},
                     ${resultado(bruno, "Malandro", 20, false)}
-                ]}"""
+                ]}""",
             )
                 .expectStatus().isCreated
                 .expectBody().jsonPath("$.gameId").isNumber
@@ -222,7 +220,7 @@ class FrontendContractIntegrationTest {
                 """{"dateTime":"2026-10-01T20:00:00Z","results":[
                     ${resultado(ana, "Malandro", 30, true)},
                     ${resultado(999, "Lagartos Cultistas", 10, false)}
-                ]}"""
+                ]}""",
             )
                 .expectStatus().isBadRequest
                 .expectBody(String::class.java).isEqualTo("Jogador(es) não encontrado(s): 999")
@@ -238,7 +236,7 @@ class FrontendContractIntegrationTest {
                 """{"dateTime":"2026-10-01T20:00:00Z","results":[
                     ${resultado(ana, "Malandro", 30, true)},
                     ${resultado(ana, "Lagartos Cultistas", 10, false)}
-                ]}"""
+                ]}""",
             )
                 .expectStatus().isBadRequest
                 .expectBody(String::class.java).isEqualTo("Jogador repetido na mesma partida")

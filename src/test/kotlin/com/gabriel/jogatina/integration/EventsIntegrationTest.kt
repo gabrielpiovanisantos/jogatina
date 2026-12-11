@@ -32,7 +32,7 @@ class EventsIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -50,7 +50,7 @@ class EventsIntegrationTest {
     fun setUp() {
         client = WebTestClient.bindToServer().baseUrl("http://localhost:$port").build()
         jdbcTemplate.execute(
-            "TRUNCATE events, setup_tables, setup_table_players, game_results, games, players, periods RESTART IDENTITY"
+            "TRUNCATE events, setup_tables, setup_table_players, game_results, games, players, periods RESTART IDENTITY",
         )
     }
 
@@ -61,10 +61,9 @@ class EventsIntegrationTest {
         .expectStatus().isCreated
         .expectBody(Map::class.java).returnResult().responseBody!!["id"] as String
 
-    private fun adicionar(id: String, nome: String): List<Map<*, *>> =
-        post("/api/setup/tables/{id}/players", """{"name":"$nome"}""", id)
-            .expectStatus().isOk
-            .expectBody(Map::class.java).returnResult().responseBody!!["players"] as List<Map<*, *>>
+    private fun adicionar(id: String, nome: String): List<Map<*, *>> = post("/api/setup/tables/{id}/players", """{"name":"$nome"}""", id)
+        .expectStatus().isOk
+        .expectBody(Map::class.java).returnResult().responseBody!!["players"] as List<Map<*, *>>
 
     @Suppress("UNCHECKED_CAST")
     private fun eventos(query: String = ""): List<Map<String, Any?>> = client.get().uri("/api/events$query").exchange()
@@ -87,10 +86,15 @@ class EventsIntegrationTest {
         val daMesa = eventos("?entityType=setup_table&entityId=$id")
         assertEquals(
             listOf(
-                "setup_table.organized", "setup_table.player_added", "setup_table.player_removed",
-                "setup_table.player_added", "setup_table.player_added", "setup_table.player_added", "setup_table.created"
+                "setup_table.organized",
+                "setup_table.player_added",
+                "setup_table.player_removed",
+                "setup_table.player_added",
+                "setup_table.player_added",
+                "setup_table.player_added",
+                "setup_table.created",
             ),
-            daMesa.map { it["type"] }
+            daMesa.map { it["type"] },
         )
         assertEquals(mapOf("date" to amanha, "game" to "Root", "expectedPlayers" to 3), daMesa.last()["data"])
         assertEquals(mapOf("playerId" to caio, "name" to "Caio"), daMesa[2]["data"])
@@ -109,7 +113,7 @@ class EventsIntegrationTest {
             "/api/games/finish",
             """{"dateTime":"2026-01-10T20:00:00Z","results":[
                {"playerId":1,"faction":"Marqueses","points":30,"won":true},
-               {"playerId":2,"faction":"Lagartos Cultistas","points":12,"won":false}]}"""
+               {"playerId":2,"faction":"Lagartos Cultistas","points":12,"won":false}]}""",
         ).expectStatus().isCreated
 
         val partida = eventos("?entityType=game").single()
@@ -120,9 +124,9 @@ class EventsIntegrationTest {
         assertEquals(
             listOf(
                 mapOf("playerId" to 1, "name" to "Ana", "score" to 30, "faction" to "Marqueses", "won" to true),
-                mapOf("playerId" to 2, "name" to "Bia", "score" to 12, "faction" to "Lagartos Cultistas", "won" to false)
+                mapOf("playerId" to 2, "name" to "Bia", "score" to 12, "faction" to "Lagartos Cultistas", "won" to false),
             ),
-            data["results"]
+            data["results"],
         )
     }
 
@@ -150,7 +154,7 @@ class EventsIntegrationTest {
         assertEquals(listOf("period.deleted", "period.updated", "period.created"), doPeriodo.map { it["type"] })
         assertEquals(
             mapOf("name" to "Temporada Um", "from" to "2026-01-01T03:00:00Z", "to" to "2026-04-01T03:00:00Z"),
-            doPeriodo.first()["data"]
+            doPeriodo.first()["data"],
         )
     }
 
@@ -182,7 +186,8 @@ class EventsIntegrationTest {
     /** Evento gravado há [segundosAtras] segundos, direto no banco (para não esperar a margem). */
     private fun eventoAntigo(tipo: String, segundosAtras: Long = 60) = jdbcTemplate.update(
         "insert into events (occurred_at, type, entity_type, entity_id) values (now() - make_interval(secs => ?), ?, 'setup_table', 'x')",
-        segundosAtras.toDouble(), tipo
+        segundosAtras.toDouble(),
+        tipo,
     )
 
     @Test

@@ -36,7 +36,7 @@ class DashboardVolumeIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
 
         const val JOGADORES = 20
@@ -48,12 +48,17 @@ class DashboardVolumeIntegrationTest {
         val FACCOES = listOf(
             "Marqueses", "Dinastia das Rapinas", "Aliança da Floresta", "Malandro", "Lagartos Cultistas",
             "Companhia Ribeirinha", "Ducado Subterrâneo", "Conspiração Corvídea", "Senhor das Centenas",
-            "Guardiões de Ferro", "  marqueses", "MARQUESES ", "malandro", "aliança da floresta", "", "   "
+            "Guardiões de Ferro", "  marqueses", "MARQUESES ", "malandro", "aliança da floresta", "", "   ",
         )
     }
 
     private data class Resultado(
-        val jogador: Long, val nome: String, val data: Instant, val pontos: Int, val faccao: String, val venceu: Boolean
+        val jogador: Long,
+        val nome: String,
+        val data: Instant,
+        val pontos: Int,
+        val faccao: String,
+        val venceu: Boolean,
     )
 
     @LocalServerPort
@@ -114,12 +119,13 @@ class DashboardVolumeIntegrationTest {
     private fun grafia(rs: List<Resultado>) = rs.map { it.faccao.trim() }.groupingBy { it }.eachCount().entries
         .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).first().key
 
-    private fun porFaccao(rs: List<Resultado>) =
-        rs.filter { it.faccao.isNotBlank() }.groupBy { chave(it.faccao) }.values.associateBy { grafia(it) }
+    private fun porFaccao(rs: List<Resultado>) = rs.filter { it.faccao.isNotBlank() }.groupBy { chave(it.faccao) }.values.associateBy { grafia(it) }
 
     private fun pct(v: Int, n: Int) = (v.toDouble() / n) * 100
 
-    private fun noPeriodo(periodo: Pair<String, String>?) = if (periodo == null) resultados else {
+    private fun noPeriodo(periodo: Pair<String, String>?) = if (periodo == null) {
+        resultados
+    } else {
         val (from, to) = Instant.parse(periodo.first) to Instant.parse(periodo.second)
         resultados.filter { !it.data.isBefore(from) && it.data.isBefore(to) }
     }
@@ -127,9 +133,13 @@ class DashboardVolumeIntegrationTest {
     private fun totaisJogador(id: Long, rs: List<Resultado>): Map<String, Any> {
         val v = rs.count { it.venceu }
         return mapOf(
-            "playerId" to id.toInt(), "playerName" to nomes.getValue(id), "totalVictories" to v,
-            "totalGames" to rs.size, "winPercentage" to if (rs.isEmpty()) 0.0 else pct(v, rs.size),
-            "differentFactions" to porFaccao(rs).size, "totalScore" to rs.sumOf { it.pontos }
+            "playerId" to id.toInt(),
+            "playerName" to nomes.getValue(id),
+            "totalVictories" to v,
+            "totalGames" to rs.size,
+            "winPercentage" to if (rs.isEmpty()) 0.0 else pct(v, rs.size),
+            "differentFactions" to porFaccao(rs).size,
+            "totalScore" to rs.sumOf { it.pontos },
         )
     }
 
@@ -140,15 +150,14 @@ class DashboardVolumeIntegrationTest {
                 compareBy<Map<String, Any>> { -(it["totalVictories"] as Int) }
                     .thenBy { -(it["totalScore"] as Int) }
                     .thenBy { -(it["winPercentage"] as Double) }
-                    .thenBy { -(it["differentFactions"] as Int) }
+                    .thenBy { -(it["differentFactions"] as Int) },
             )
     }
 
-    private fun <T : Map<String, Any>> ordemDashboard(nome: String) =
-        compareByDescending<T> { it["winPercentage"] as Double }
-            .thenByDescending { it["totalVictories"] as Int }
-            .thenByDescending { it["totalGames"] as Int }
-            .thenBy { it[nome] as String }
+    private fun <T : Map<String, Any>> ordemDashboard(nome: String) = compareByDescending<T> { it["winPercentage"] as Double }
+        .thenByDescending { it["totalVictories"] as Int }
+        .thenByDescending { it["totalGames"] as Int }
+        .thenBy { it[nome] as String }
 
     private fun esperadoJogador(id: Long, periodo: Pair<String, String>?): Map<String, Any> {
         val rs = noPeriodo(periodo).filter { it.jogador == id }
@@ -156,8 +165,12 @@ class DashboardVolumeIntegrationTest {
             val v = grupo.count { it.venceu }
             val pontos = grupo.sumOf { it.pontos }
             mapOf(
-                "faction" to nome, "totalGames" to grupo.size, "totalVictories" to v,
-                "winPercentage" to pct(v, grupo.size), "totalScore" to pontos, "averageScore" to pontos.toDouble() / grupo.size
+                "faction" to nome,
+                "totalGames" to grupo.size,
+                "totalVictories" to v,
+                "winPercentage" to pct(v, grupo.size),
+                "totalScore" to pontos,
+                "averageScore" to pontos.toDouble() / grupo.size,
             )
         }.sortedWith(ordemDashboard("faction"))
         return totaisJogador(id, rs) + ("factions" to faccoes)
@@ -167,14 +180,17 @@ class DashboardVolumeIntegrationTest {
         val v = grupo.count { it.venceu }
         val pontos = grupo.sumOf { it.pontos }
         return mapOf(
-            "faction" to nome, "totalGames" to grupo.size, "totalVictories" to v, "winPercentage" to pct(v, grupo.size),
-            "totalScore" to pontos, "averageScore" to pontos.toDouble() / grupo.size,
-            "distinctPlayers" to grupo.map { it.jogador }.distinct().size
+            "faction" to nome,
+            "totalGames" to grupo.size,
+            "totalVictories" to v,
+            "winPercentage" to pct(v, grupo.size),
+            "totalScore" to pontos,
+            "averageScore" to pontos.toDouble() / grupo.size,
+            "distinctPlayers" to grupo.map { it.jogador }.distinct().size,
         )
     }
 
-    private fun esperadoFaccoes(periodo: Pair<String, String>?) =
-        porFaccao(noPeriodo(periodo)).map { (nome, grupo) -> estatisticas(nome, grupo) }.sortedWith(ordemDashboard("faction"))
+    private fun esperadoFaccoes(periodo: Pair<String, String>?) = porFaccao(noPeriodo(periodo)).map { (nome, grupo) -> estatisticas(nome, grupo) }.sortedWith(ordemDashboard("faction"))
 
     private fun esperadoFaccao(faccao: String, periodo: Pair<String, String>?): Map<String, Any>? {
         val grupo = noPeriodo(periodo).filter { chave(it.faccao) == chave(faccao) }
@@ -183,8 +199,13 @@ class DashboardVolumeIntegrationTest {
             val v = rs.count { it.venceu }
             val pontos = rs.sumOf { it.pontos }
             mapOf(
-                "playerId" to id.toInt(), "playerName" to nomes.getValue(id), "totalGames" to rs.size, "totalVictories" to v,
-                "winPercentage" to pct(v, rs.size), "totalScore" to pontos, "averageScore" to pontos.toDouble() / rs.size
+                "playerId" to id.toInt(),
+                "playerName" to nomes.getValue(id),
+                "totalGames" to rs.size,
+                "totalVictories" to v,
+                "winPercentage" to pct(v, rs.size),
+                "totalScore" to pontos,
+                "averageScore" to pontos.toDouble() / rs.size,
             )
         }.sortedWith(ordemDashboard("playerName"))
         return estatisticas(grafia(grupo), grupo) + ("players" to jogadores)
@@ -200,9 +221,8 @@ class DashboardVolumeIntegrationTest {
         }
         .exchange()
 
-    private fun json(path: String, periodo: Pair<String, String>?, vararg vars: Any): Any =
-        get(path, periodo, *vars).expectStatus().isOk
-            .expectBody(object : ParameterizedTypeReference<Any>() {}).returnResult().responseBody!!
+    private fun json(path: String, periodo: Pair<String, String>?, vararg vars: Any): Any = get(path, periodo, *vars).expectStatus().isOk
+        .expectBody(object : ParameterizedTypeReference<Any>() {}).returnResult().responseBody!!
 
     private val periodos = listOf(null, PERIODO)
 

@@ -48,14 +48,16 @@ object DashboardCaches {
 class DashboardCache(
     private val cacheManager: CacheManager,
     meterRegistry: MeterRegistry,
-    @Value("\${jogatina.cache.disjuntor:10s}") private val janela: Duration
+    @Value("\${jogatina.cache.disjuntor:10s}") private val janela: Duration,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     /** Até quando (System.nanoTime) o cache fica desligado. */
     @Volatile private var abertoAte = 0L
+
     /** O cache pode ter dados velhos: precisa ser apagado antes de ser usado de novo. */
     @Volatile private var precisaLimpar = false
+
     @Volatile private var ultimoLog = 0L
 
     private val erros = Counter.builder("jogatina.cache.errors")

@@ -1,19 +1,19 @@
 package com.gabriel.jogatina
 
+import com.gabriel.jogatina.cache.DashboardCaches
 import com.gabriel.jogatina.dtos.PlayerFactionStatsDTO
 import com.gabriel.jogatina.dtos.PlayerRankingDTO
 import com.gabriel.jogatina.dtos.PlayerRankingDetailDTO
 import com.gabriel.jogatina.repositories.DashboardQueries
 import com.gabriel.jogatina.repositories.PlayerTotalsRow
 import com.gabriel.jogatina.services.Period
-import com.gabriel.jogatina.cache.DashboardCaches
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 class RankingService(
-    private val dashboardQueries: DashboardQueries
+    private val dashboardQueries: DashboardQueries,
 ) {
 
     /**
@@ -28,16 +28,14 @@ class RankingService(
      */
     @Cacheable(DashboardCaches.RANKING, key = "#period.toString()", condition = DashboardCaches.SE_DISPONIVEL)
     @Transactional(readOnly = true)
-    fun getRanking(period: Period = Period()): List<PlayerRankingDTO> {
-        return dashboardQueries.playerTotals(period)
-            .map { buildPlayerRanking(it) }
-            .sortedWith(
-                compareBy<PlayerRankingDTO> { -it.totalVictories }
-                    .thenBy { -it.totalScore }
-                    .thenBy { -it.winPercentage }
-                    .thenBy { -it.differentFactions }
-            )
-    }
+    fun getRanking(period: Period = Period()): List<PlayerRankingDTO> = dashboardQueries.playerTotals(period)
+        .map { buildPlayerRanking(it) }
+        .sortedWith(
+            compareBy<PlayerRankingDTO> { -it.totalVictories }
+                .thenBy { -it.totalScore }
+                .thenBy { -it.winPercentage }
+                .thenBy { -it.differentFactions },
+        )
 
     /**
      * Obtém o ranking de um jogador específico, com o desempenho em cada facção,
@@ -48,7 +46,7 @@ class RankingService(
         DashboardCaches.PLAYER_RANKING,
         key = "#playerId + '|' + #period.toString()",
         condition = DashboardCaches.SE_DISPONIVEL,
-        unless = "#result == null"
+        unless = "#result == null",
     )
     @Transactional(readOnly = true)
     fun getPlayerRanking(playerId: Long, period: Period = Period()): PlayerRankingDetailDTO? {
@@ -63,14 +61,14 @@ class RankingService(
                     totalVictories = it.victories,
                     winPercentage = (it.victories.toDouble() / it.games) * 100,
                     totalScore = it.score,
-                    averageScore = it.score.toDouble() / it.games
+                    averageScore = it.score.toDouble() / it.games,
                 )
             }
             .sortedWith(
                 compareByDescending<PlayerFactionStatsDTO> { it.winPercentage }
                     .thenByDescending { it.totalVictories }
                     .thenByDescending { it.totalGames }
-                    .thenBy { it.faction }
+                    .thenBy { it.faction },
             )
 
         return PlayerRankingDetailDTO(
@@ -81,7 +79,7 @@ class RankingService(
             winPercentage = ranking.winPercentage,
             differentFactions = ranking.differentFactions,
             totalScore = ranking.totalScore,
-            factions = factions
+            factions = factions,
         )
     }
 
@@ -102,7 +100,7 @@ class RankingService(
             totalGames = totals.games,
             winPercentage = winPercentage,
             differentFactions = totals.differentFactions,
-            totalScore = totals.score
+            totalScore = totals.score,
         )
     }
 }

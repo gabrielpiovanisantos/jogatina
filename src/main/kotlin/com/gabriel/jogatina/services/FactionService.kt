@@ -1,18 +1,18 @@
 package com.gabriel.jogatina.services
 
+import com.gabriel.jogatina.cache.DashboardCaches
 import com.gabriel.jogatina.dtos.FactionDetailDTO
 import com.gabriel.jogatina.dtos.FactionPlayerStatsDTO
 import com.gabriel.jogatina.dtos.FactionStatsDTO
 import com.gabriel.jogatina.repositories.DashboardQueries
 import com.gabriel.jogatina.repositories.FactionTotalsRow
-import com.gabriel.jogatina.cache.DashboardCaches
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 class FactionService(
-    private val dashboardQueries: DashboardQueries
+    private val dashboardQueries: DashboardQueries,
 ) {
 
     /**
@@ -24,16 +24,14 @@ class FactionService(
      */
     @Cacheable(DashboardCaches.FACTIONS, key = "#period.toString()", condition = DashboardCaches.SE_DISPONIVEL)
     @Transactional(readOnly = true)
-    fun getFactions(period: Period = Period()): List<FactionStatsDTO> {
-        return dashboardQueries.factionTotals(period)
-            .map { buildStats(it) }
-            .sortedWith(
-                compareByDescending<FactionStatsDTO> { it.winPercentage }
-                    .thenByDescending { it.totalVictories }
-                    .thenByDescending { it.totalGames }
-                    .thenBy { it.faction }
-            )
-    }
+    fun getFactions(period: Period = Period()): List<FactionStatsDTO> = dashboardQueries.factionTotals(period)
+        .map { buildStats(it) }
+        .sortedWith(
+            compareByDescending<FactionStatsDTO> { it.winPercentage }
+                .thenByDescending { it.totalVictories }
+                .thenByDescending { it.totalGames }
+                .thenBy { it.faction },
+        )
 
     /** Detalhe de uma facção (ignora maiúsculas e minúsculas), ou null se ninguém jogou com ela no período. */
     // A chave usa o nome normalizado: "Malandro" e " malandro" são a mesma facção.
@@ -41,7 +39,7 @@ class FactionService(
         DashboardCaches.FACTION,
         key = "T(com.gabriel.jogatina.services.FactionGroupingKt).normalizeFaction(#faction) + '|' + #period.toString()",
         condition = DashboardCaches.SE_DISPONIVEL,
-        unless = "#result == null"
+        unless = "#result == null",
     )
     @Transactional(readOnly = true)
     fun getFaction(faction: String, period: Period = Period()): FactionDetailDTO? {
@@ -58,14 +56,14 @@ class FactionService(
                     totalVictories = it.victories,
                     winPercentage = percentage(it.victories, it.games),
                     totalScore = it.score,
-                    averageScore = it.score.toDouble() / it.games
+                    averageScore = it.score.toDouble() / it.games,
                 )
             }
             .sortedWith(
                 compareByDescending<FactionPlayerStatsDTO> { it.winPercentage }
                     .thenByDescending { it.totalVictories }
                     .thenByDescending { it.totalGames }
-                    .thenBy { it.playerName }
+                    .thenBy { it.playerName },
             )
 
         return FactionDetailDTO(
@@ -76,7 +74,7 @@ class FactionService(
             totalScore = stats.totalScore,
             averageScore = stats.averageScore,
             distinctPlayers = stats.distinctPlayers,
-            players = players
+            players = players,
         )
     }
 
@@ -87,7 +85,7 @@ class FactionService(
         winPercentage = percentage(totals.victories, totals.games),
         totalScore = totals.score,
         averageScore = totals.score.toDouble() / totals.games,
-        distinctPlayers = totals.distinctPlayers
+        distinctPlayers = totals.distinctPlayers,
     )
 
     private fun percentage(victories: Int, games: Int) = (victories.toDouble() / games) * 100

@@ -26,7 +26,7 @@ class GameService(
     private val dashboardCache: DashboardCache,
     private val eventLog: EventLog,
     private val clock: Clock,
-    meterRegistry: MeterRegistry
+    meterRegistry: MeterRegistry,
 ) {
 
     companion object {
@@ -42,7 +42,7 @@ class GameService(
         INVALID_FACTION("invalid_faction"),
         NEGATIVE_SCORE("negative_score"),
         DUPLICATE_PLAYER("duplicate_player"),
-        UNKNOWN_PLAYER("unknown_player")
+        UNKNOWN_PLAYER("unknown_player"),
     }
 
     private val finished = Counter.builder("jogatina.games.finished")
@@ -97,22 +97,27 @@ class GameService(
                     player = players.getValue(it.playerId),
                     score = it.points,
                     faction = Factions.official(it.faction)!!,
-                    won = it.won
-                )
+                    won = it.won,
+                ),
             )
         }
         val saved = gameRepository.save(game)
         eventLog.record(
-            EventTypes.GAME_FINISHED, EntityTypes.GAME, saved.id!!,
+            EventTypes.GAME_FINISHED,
+            EntityTypes.GAME,
+            saved.id!!,
             mapOf(
                 "dateTime" to dateTime.toString(),
                 "results" to saved.gameResults.map {
                     mapOf(
-                        "playerId" to it.player?.id, "name" to it.player?.name,
-                        "score" to it.score, "faction" to it.faction, "won" to it.won
+                        "playerId" to it.player?.id,
+                        "name" to it.player?.name,
+                        "score" to it.score,
+                        "faction" to it.faction,
+                        "won" to it.won,
                     )
-                }
-            )
+                },
+            ),
         )
         // Conta só depois do commit, para um rollback não inflar a métrica.
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {

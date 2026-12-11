@@ -13,15 +13,14 @@ import java.time.Instant
 @Service
 class SavedPeriodService(
     private val repository: SavedPeriodRepository,
-    private val eventLog: EventLog
+    private val eventLog: EventLog,
 ) {
 
     @Transactional(readOnly = true)
     fun list(): List<SavedPeriod> = repository.findAllByOrderByFromDescIdDesc()
 
     @Transactional
-    fun create(name: String?, from: Instant?, to: Instant?): SavedPeriod =
-        save(SavedPeriod(name = "", from = Instant.EPOCH), name, from, to).also { record(EventTypes.PERIOD_CREATED, it) }
+    fun create(name: String?, from: Instant?, to: Instant?): SavedPeriod = save(SavedPeriod(name = "", from = Instant.EPOCH), name, from, to).also { record(EventTypes.PERIOD_CREATED, it) }
 
     /** null se o período não existe. */
     @Transactional
@@ -40,8 +39,10 @@ class SavedPeriodService(
     }
 
     private fun record(type: String, period: SavedPeriod) = eventLog.record(
-        type, EntityTypes.PERIOD, period.id!!,
-        mapOf("name" to period.name, "from" to period.from.toString(), "to" to period.to?.toString())
+        type,
+        EntityTypes.PERIOD,
+        period.id!!,
+        mapOf("name" to period.name, "from" to period.from.toString(), "to" to period.to?.toString()),
     )
 
     private fun save(period: SavedPeriod, name: String?, from: Instant?, to: Instant?): SavedPeriod {

@@ -32,7 +32,7 @@ class PlayerRankingFactionsIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -60,7 +60,7 @@ class PlayerRankingFactionsIntegrationTest {
         val game = Game(date = Instant.parse(data))
         resultados.forEach { (jogador, faccao, resultado) ->
             game.gameResults.add(
-                GameResult(game = game, player = jogador, score = resultado.first, faction = faccao, won = resultado.second)
+                GameResult(game = game, player = jogador, score = resultado.first, faction = faccao, won = resultado.second),
             )
         }
         gameRepository.save(game)

@@ -30,7 +30,7 @@ class SetupTablesIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -124,8 +124,10 @@ class SetupTablesIntegrationTest {
     fun `given a player on the table when removing it then the table no longer lists it, and removing again is harmless`() {
         val id = criarMesa()
         adicionar(id, "Ana").expectStatus().isOk
-        val playerId = (adicionar(id, "Bruno").expectStatus().isOk.expectBody(Map::class.java).returnResult()
-            .responseBody!!["players"] as List<*>).map { it as Map<*, *> }.first { it["name"] == "Bruno" }["id"]
+        val playerId = (
+            adicionar(id, "Bruno").expectStatus().isOk.expectBody(Map::class.java).returnResult()
+                .responseBody!!["players"] as List<*>
+            ).map { it as Map<*, *> }.first { it["name"] == "Bruno" }["id"]
 
         client.delete().uri("/api/setup/tables/{id}/players/{p}", id, playerId).exchange()
             .expectStatus().isOk
@@ -154,8 +156,10 @@ class SetupTablesIntegrationTest {
     fun `given fewer than 3 names when organizing then responds 400`() {
         val id = criarMesa()
         adicionar(id, "Ana").expectStatus().isOk
-        esperar400(client.post().uri("/api/setup/tables/{id}/organize", id).exchange(),
-            "É necessário pelo menos 3 jogadores para organizar mesas")
+        esperar400(
+            client.post().uri("/api/setup/tables/{id}/organize", id).exchange(),
+            "É necessário pelo menos 3 jogadores para organizar mesas",
+        )
     }
 
     @Test

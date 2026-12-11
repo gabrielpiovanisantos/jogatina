@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RestController
 
 data class PlayerDTO(
     val id: Long,
-    val name: String
+    val name: String,
 )
 
 @RestController
@@ -15,9 +15,7 @@ data class PlayerDTO(
 class PlayerController(private val playerRepository: PlayerRepository) {
 
     @GetMapping
-    fun list(): List<PlayerDTO> {
-        return playerRepository.findAll()
-            .map { PlayerDTO(id = it.id!!, name = it.name) }
-            .sortedBy { it.name.lowercase() }
-    }
+    fun list(): List<PlayerDTO> = playerRepository.findAll()
+        .map { PlayerDTO(id = it.id!!, name = it.name) }
+        .sortedBy { it.name.lowercase() }
 }

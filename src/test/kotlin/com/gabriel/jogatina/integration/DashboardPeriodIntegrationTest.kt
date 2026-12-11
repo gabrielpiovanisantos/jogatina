@@ -35,7 +35,7 @@ class DashboardPeriodIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
 
         const val SETEMBRO = "2026-09-01T03:00:00Z"
@@ -66,7 +66,7 @@ class DashboardPeriodIntegrationTest {
         val game = Game(date = Instant.parse(data))
         resultados.forEach {
             game.gameResults.add(
-                GameResult(game = game, player = it.jogador, score = it.pontos, faction = it.faccao, won = it.venceu)
+                GameResult(game = game, player = it.jogador, score = it.pontos, faction = it.faccao, won = it.venceu),
             )
         }
         gameRepository.save(game)

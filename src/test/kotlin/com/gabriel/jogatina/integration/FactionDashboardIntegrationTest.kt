@@ -34,7 +34,7 @@ class FactionDashboardIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -64,7 +64,7 @@ class FactionDashboardIntegrationTest {
         val game = Game(date = Instant.parse(data))
         resultados.forEach {
             game.gameResults.add(
-                GameResult(game = game, player = it.jogador, score = it.pontos, faction = it.faccao, won = it.venceu)
+                GameResult(game = game, player = it.jogador, score = it.pontos, faction = it.faccao, won = it.venceu),
             )
         }
         gameRepository.save(game)
@@ -80,19 +80,19 @@ class FactionDashboardIntegrationTest {
             "2026-09-01T20:00:00Z",
             Resultado(ana, "Marqueses", 30, true),
             Resultado(bruno, "Malandro", 20, false),
-            Resultado(carla, "Dinastia das Rapinas", 10, false)
+            Resultado(carla, "Dinastia das Rapinas", 10, false),
         )
         partida(
             "2026-09-08T20:00:00Z",
             Resultado(ana, "Malandro", 25, true),
             Resultado(bruno, "marqueses", 22, false),
-            Resultado(carla, "Dinastia das Rapinas", 18, false)
+            Resultado(carla, "Dinastia das Rapinas", 18, false),
         )
         partida(
             "2026-09-15T20:00:00Z",
             Resultado(ana, "Dinastia das Rapinas", 15, false),
             Resultado(bruno, " Marqueses ", 28, true),
-            Resultado(carla, "Malandro", 12, false)
+            Resultado(carla, "Malandro", 12, false),
         )
         return jogadores
     }

@@ -1,12 +1,12 @@
 package com.gabriel.jogatina.events
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
-import org.springframework.beans.factory.annotation.Value
 import java.sql.Timestamp
 import java.time.Clock
 import java.time.Duration
@@ -40,7 +40,7 @@ data class Event(
     val entityType: String,
     val entityId: String,
     val source: String,
-    val data: JsonNode
+    val data: JsonNode,
 )
 
 /**
@@ -52,14 +52,18 @@ class EventLog(
     private val jdbc: JdbcTemplate,
     private val jsonMapper: JsonMapper,
     private val clock: Clock,
-    @Value("\${jogatina.events.margem:5s}") private val margem: Duration
+    @Value("\${jogatina.events.margem:5s}") private val margem: Duration,
 ) {
 
     @Transactional(propagation = Propagation.MANDATORY)
     fun record(type: String, entityType: String, entityId: Any, data: Map<String, Any?> = emptyMap()) {
         jdbc.update(
             "insert into events (occurred_at, type, entity_type, entity_id, data) values (?, ?, ?, ?, cast(? as jsonb))",
-            Timestamp.from(clock.instant()), type, entityType, entityId.toString(), jsonMapper.writeValueAsString(data)
+            Timestamp.from(clock.instant()),
+            type,
+            entityType,
+            entityId.toString(),
+            jsonMapper.writeValueAsString(data),
         )
     }
 
@@ -78,11 +82,19 @@ class EventLog(
         val where = mutableListOf<String>()
         val args = mutableListOf<Any>()
         if (after != null) {
-            where += "id > ?"; args += after
-            where += "occurred_at <= ?"; args += Timestamp.from(clock.instant().minus(margem))
+            where += "id > ?"
+            args += after
+            where += "occurred_at <= ?"
+            args += Timestamp.from(clock.instant().minus(margem))
         }
-        if (entityType != null) { where += "entity_type = ?"; args += entityType }
-        if (entityId != null) { where += "entity_id = ?"; args += entityId }
+        if (entityType != null) {
+            where += "entity_type = ?"
+            args += entityType
+        }
+        if (entityId != null) {
+            where += "entity_id = ?"
+            args += entityId
+        }
         val sql = "select id, occurred_at, type, entity_type, entity_id, source, data::text as data from events" +
             (if (where.isEmpty()) "" else " where " + where.joinToString(" and ")) +
             " order by id ${if (after == null) "desc" else "asc"} limit ?"
@@ -95,7 +107,7 @@ class EventLog(
                 entityType = rs.getString("entity_type"),
                 entityId = rs.getString("entity_id"),
                 source = rs.getString("source"),
-                data = jsonMapper.readTree(rs.getString("data"))
+                data = jsonMapper.readTree(rs.getString("data")),
             )
         }, *args.toTypedArray())
     }

@@ -15,21 +15,21 @@ data class FinishGameResultDTO(
     val playerId: Long,
     val faction: String,
     val points: Int,
-    val won: Boolean
+    val won: Boolean,
 )
 
 data class FinishGameRequest(
     val dateTime: Instant,
-    val results: List<FinishGameResultDTO>
+    val results: List<FinishGameResultDTO>,
 )
 
 data class FinishGameResponse(
-    val gameId: Long
+    val gameId: Long,
 )
 
 data class GameSummaryDTO(
     val id: Long,
-    val dateTime: Instant
+    val dateTime: Instant,
 )
 
 @RestController
@@ -39,22 +39,18 @@ class GameController(private val gameService: GameService) {
     // O intervalo vem do cliente (ex.: início e fim de um dia no fuso do
     // usuário), assim o backend não precisa saber o fuso horário de quem pede.
     @GetMapping
-    fun list(@RequestParam from: Instant, @RequestParam to: Instant): ResponseEntity<Any> {
-        return try {
-            val games = gameService.listBetween(from, to)
-            ResponseEntity.ok(games.map { GameSummaryDTO(id = it.id!!, dateTime = it.date) })
-        } catch (e: IllegalArgumentException) {
-            ResponseEntity.badRequest().body(e.message ?: "Entrada inválida")
-        }
+    fun list(@RequestParam from: Instant, @RequestParam to: Instant): ResponseEntity<Any> = try {
+        val games = gameService.listBetween(from, to)
+        ResponseEntity.ok(games.map { GameSummaryDTO(id = it.id!!, dateTime = it.date) })
+    } catch (e: IllegalArgumentException) {
+        ResponseEntity.badRequest().body(e.message ?: "Entrada inválida")
     }
 
     @PostMapping("/finish")
-    fun finish(@RequestBody request: FinishGameRequest): ResponseEntity<Any> {
-        return try {
-            val game = gameService.finish(request.dateTime, request.results)
-            ResponseEntity.status(HttpStatus.CREATED).body(FinishGameResponse(gameId = game.id!!))
-        } catch (e: IllegalArgumentException) {
-            ResponseEntity.badRequest().body(e.message ?: "Entrada inválida")
-        }
+    fun finish(@RequestBody request: FinishGameRequest): ResponseEntity<Any> = try {
+        val game = gameService.finish(request.dateTime, request.results)
+        ResponseEntity.status(HttpStatus.CREATED).body(FinishGameResponse(gameId = game.id!!))
+    } catch (e: IllegalArgumentException) {
+        ResponseEntity.badRequest().body(e.message ?: "Entrada inválida")
     }
 }

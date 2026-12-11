@@ -59,14 +59,14 @@ class RedisCacheConfig {
     fun dashboardCacheCustomizer(
         connectionFactory: RedisConnectionFactory,
         jsonMapper: JsonMapper,
-        cacheProperties: CacheProperties
+        cacheProperties: CacheProperties,
     ) = RedisCacheManagerBuilderCustomizer { builder ->
         val types = jsonMapper.typeFactory
         val valueTypes: Map<String, JavaType> = mapOf(
             DashboardCaches.RANKING to types.constructCollectionType(List::class.java, PlayerRankingDTO::class.java),
             DashboardCaches.PLAYER_RANKING to types.constructType(PlayerRankingDetailDTO::class.java),
             DashboardCaches.FACTIONS to types.constructCollectionType(List::class.java, FactionStatsDTO::class.java),
-            DashboardCaches.FACTION to types.constructType(FactionDetailDTO::class.java)
+            DashboardCaches.FACTION to types.constructType(FactionDetailDTO::class.java),
         )
         val redis = cacheProperties.redis
         var base = RedisCacheConfiguration.defaultCacheConfig()
@@ -79,7 +79,7 @@ class RedisCacheConfig {
         valueTypes.forEach { (name, type) ->
             builder.withCacheConfiguration(
                 name,
-                base.serializeValuesWith(SerializationPair.fromSerializer(JacksonJsonRedisSerializer<Any>(jsonMapper, type)))
+                base.serializeValuesWith(SerializationPair.fromSerializer(JacksonJsonRedisSerializer<Any>(jsonMapper, type))),
             )
         }
     }

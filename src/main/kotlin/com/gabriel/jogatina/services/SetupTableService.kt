@@ -27,7 +27,7 @@ class SetupTableService(
     private val tablePlayers: SetupTablePlayerRepository,
     private val setupService: SetupService,
     private val eventLog: EventLog,
-    private val clock: Clock
+    private val clock: Clock,
 ) {
     private val random = SecureRandom()
 
@@ -45,8 +45,10 @@ class SetupTableService(
         while (tables.existsById(id)) id = newId()
         val table = tables.save(SetupTable(id = id, date = date, game = gameName, expectedPlayers = expectedPlayers, createdAt = clock.instant()))
         eventLog.record(
-            EventTypes.SETUP_TABLE_CREATED, EntityTypes.SETUP_TABLE, id,
-            mapOf("date" to date.toString(), "game" to gameName, "expectedPlayers" to expectedPlayers)
+            EventTypes.SETUP_TABLE_CREATED,
+            EntityTypes.SETUP_TABLE,
+            id,
+            mapOf("date" to date.toString(), "game" to gameName, "expectedPlayers" to expectedPlayers),
         )
         return table
     }
@@ -72,8 +74,10 @@ class SetupTableService(
         }
         table.players.add(player)
         eventLog.record(
-            EventTypes.SETUP_TABLE_PLAYER_ADDED, EntityTypes.SETUP_TABLE, id,
-            mapOf("playerId" to player.id, "name" to trimmed)
+            EventTypes.SETUP_TABLE_PLAYER_ADDED,
+            EntityTypes.SETUP_TABLE,
+            id,
+            mapOf("playerId" to player.id, "name" to trimmed),
         )
         return table
     }
@@ -86,8 +90,10 @@ class SetupTableService(
             table.players.remove(it)
             tablePlayers.delete(it)
             eventLog.record(
-                EventTypes.SETUP_TABLE_PLAYER_REMOVED, EntityTypes.SETUP_TABLE, id,
-                mapOf("playerId" to it.id, "name" to it.name)
+                EventTypes.SETUP_TABLE_PLAYER_REMOVED,
+                EntityTypes.SETUP_TABLE,
+                id,
+                mapOf("playerId" to it.id, "name" to it.name),
             )
         }
         return table
@@ -99,8 +105,10 @@ class SetupTableService(
         val table = tables.findById(id).orElse(null) ?: return null
         val groups = setupService.organize(table.players.map { SetupPlayerDTO(name = it.name) })
         eventLog.record(
-            EventTypes.SETUP_TABLE_ORGANIZED, EntityTypes.SETUP_TABLE, id,
-            mapOf("groups" to groups.map { group -> group.map { it.name } })
+            EventTypes.SETUP_TABLE_ORGANIZED,
+            EntityTypes.SETUP_TABLE,
+            id,
+            mapOf("groups" to groups.map { group -> group.map { it.name } }),
         )
         return groups
     }

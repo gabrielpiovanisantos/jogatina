@@ -46,7 +46,7 @@ class DashboardCacheIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
 
         @Container
@@ -105,7 +105,7 @@ class DashboardCacheIntegrationTest {
             .bodyValue(
                 """{"dateTime":"$AGOSTO","results":[
                     {"playerId":${vencedor.id},"faction":"Marqueses","points":30,"won":true},
-                    {"playerId":${perdedor.id},"faction":"Malandro","points":20,"won":false}]}"""
+                    {"playerId":${perdedor.id},"faction":"Malandro","points":20,"won":false}]}""",
             )
             .exchange()
             .expectStatus().isCreated

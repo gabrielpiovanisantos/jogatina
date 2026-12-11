@@ -7,9 +7,8 @@ data class PlayerRankingDTO(
     val totalGames: Int,
     val winPercentage: Double,
     val differentFactions: Int,
-    val totalScore: Int
+    val totalScore: Int,
 )
-
 
 /** Ranking de um jogador com o desempenho em cada facção que ele usou. */
 data class PlayerRankingDetailDTO(
@@ -20,7 +19,7 @@ data class PlayerRankingDetailDTO(
     val winPercentage: Double,
     val differentFactions: Int,
     val totalScore: Int,
-    val factions: List<PlayerFactionStatsDTO>
+    val factions: List<PlayerFactionStatsDTO>,
 )
 
 data class PlayerFactionStatsDTO(
@@ -29,5 +28,5 @@ data class PlayerFactionStatsDTO(
     val totalVictories: Int,
     val winPercentage: Double,
     val totalScore: Int,
-    val averageScore: Double
+    val averageScore: Double,
 )

@@ -7,7 +7,7 @@ data class FactionStatsDTO(
     val winPercentage: Double,
     val totalScore: Int,
     val averageScore: Double,
-    val distinctPlayers: Int
+    val distinctPlayers: Int,
 )
 
 data class FactionPlayerStatsDTO(
@@ -17,7 +17,7 @@ data class FactionPlayerStatsDTO(
     val totalVictories: Int,
     val winPercentage: Double,
     val totalScore: Int,
-    val averageScore: Double
+    val averageScore: Double,
 )
 
 data class FactionDetailDTO(
@@ -28,5 +28,5 @@ data class FactionDetailDTO(
     val totalScore: Int,
     val averageScore: Double,
     val distinctPlayers: Int,
-    val players: List<FactionPlayerStatsDTO>
+    val players: List<FactionPlayerStatsDTO>,
 )

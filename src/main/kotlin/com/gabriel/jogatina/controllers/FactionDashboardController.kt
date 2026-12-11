@@ -18,29 +18,26 @@ import java.time.Instant
 @RestController
 @RequestMapping("/dashboard/factions")
 class FactionDashboardController(
-    private val factionService: FactionService
+    private val factionService: FactionService,
 ) {
     @GetMapping
     fun getFactions(
         @RequestParam(required = false) from: Instant? = null,
-        @RequestParam(required = false) to: Instant? = null
-    ): List<FactionStatsDTO> {
-        return factionService.getFactions(Period(from, to))
-    }
+        @RequestParam(required = false) to: Instant? = null,
+    ): List<FactionStatsDTO> = factionService.getFactions(Period(from, to))
 
     @GetMapping("/{faction}")
     fun getFaction(
         @PathVariable faction: String,
         @RequestParam(required = false) from: Instant? = null,
-        @RequestParam(required = false) to: Instant? = null
+        @RequestParam(required = false) to: Instant? = null,
     ): ResponseEntity<FactionDetailDTO> {
         val detail = factionService.getFaction(faction, Period(from, to)) ?: return ResponseEntity.notFound().build()
         return ResponseEntity.ok(detail)
     }
 
     @ExceptionHandler(IllegalArgumentException::class)
-    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> =
-        ResponseEntity.badRequest()
-            .contentType(MediaType("text", "plain", Charsets.UTF_8))
-            .body(e.message ?: "Entrada inválida")
+    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> = ResponseEntity.badRequest()
+        .contentType(MediaType("text", "plain", Charsets.UTF_8))
+        .body(e.message ?: "Entrada inválida")
 }

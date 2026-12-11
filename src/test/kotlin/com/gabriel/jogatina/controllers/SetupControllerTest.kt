@@ -1,17 +1,17 @@
 package com.gabriel.jogatina.controllers
 
 import com.gabriel.jogatina.cache.DashboardCache
-import org.springframework.cache.support.NoOpCacheManager
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry
-import java.time.Duration
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.Assertions.*
-import org.mockito.Mockito.mock
-import org.springframework.http.HttpStatus
+import com.gabriel.jogatina.events.EventLog
 import com.gabriel.jogatina.models.Player
 import com.gabriel.jogatina.repositories.PlayerRepository
 import com.gabriel.jogatina.services.SetupService
-import com.gabriel.jogatina.events.EventLog
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.mock
+import org.springframework.cache.support.NoOpCacheManager
+import org.springframework.http.HttpStatus
+import java.time.Duration
 
 class SetupControllerTest {
 
@@ -24,10 +24,8 @@ class SetupControllerTest {
 
     private val controller = SetupController(SetupService(playerRepository, DashboardCache(NoOpCacheManager(), SimpleMeterRegistry(), Duration.ofSeconds(10)), mock(EventLog::class.java)))
 
-    private fun createPlayers(count: Int): List<SetupPlayerDTO> {
-        return (1..count).map { i ->
-            SetupPlayerDTO(id = i.toLong(), name = "Player$i")
-        }
+    private fun createPlayers(count: Int): List<SetupPlayerDTO> = (1..count).map { i ->
+        SetupPlayerDTO(id = i.toLong(), name = "Player$i")
     }
 
     private fun validatePartition(groups: List<List<SetupPlayerDTO>>, expectedTotal: Int) {
@@ -313,7 +311,7 @@ class SetupControllerTest {
         val players = listOf(
             SetupPlayerDTO(id = 1, name = "  ana "),
             SetupPlayerDTO(id = 2, name = "Bruno"),
-            SetupPlayerDTO(id = 3, name = "Carla")
+            SetupPlayerDTO(id = 3, name = "Carla"),
         )
 
         val response = SetupController(SetupService(repository, DashboardCache(NoOpCacheManager(), SimpleMeterRegistry(), Duration.ofSeconds(10)), mock(EventLog::class.java))).organize(SetupRequest(players = players))
@@ -339,4 +337,3 @@ class SetupControllerTest {
         assertEquals(2, count4, "Should have 2 groups of 4 players, not 1 group of 5 and 2 groups of 3")
     }
 }
-

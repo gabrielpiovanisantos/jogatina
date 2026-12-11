@@ -22,14 +22,13 @@ class FactionNamesMigrationTest {
         @Container
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
     private val dataSource by lazy { DriverManagerDataSource(postgres.jdbcUrl, postgres.username, postgres.password) }
 
-    private fun migrate(target: String) =
-        Flyway.configure().dataSource(dataSource).target(target).load().migrate()
+    private fun migrate(target: String) = Flyway.configure().dataSource(dataSource).target(target).load().migrate()
 
     @Test
     fun `given english faction names when migrating to V3 then renames them to portuguese and keeps unknown ones`() {
@@ -41,7 +40,7 @@ class FactionNamesMigrationTest {
         val gravadas = listOf(
             "Marquise de Cat", "EYRIE DYNASTIES", " woodland alliance ", "Vagabond", "vagabond",
             "Lizard Cult", "Riverfolk Company", "Underground Duchy", "Corvid Conspiracy",
-            "Lord of the Hundreds", "Keepers in Iron", "Facção Caseira", "Marquise"
+            "Lord of the Hundreds", "Keepers in Iron", "Facção Caseira", "Marquise",
         )
         gravadas.forEach {
             jdbc.update("insert into game_results (game_id, player_id, score, faction, won) values (1, 1, 0, ?, false)", it)
@@ -54,9 +53,9 @@ class FactionNamesMigrationTest {
             listOf(
                 "Marqueses", "Dinastia das Rapinas", "Aliança da Floresta", "Malandro", "Malandro",
                 "Lagartos Cultistas", "Companhia Ribeirinha", "Ducado Subterrâneo", "Conspiração Corvídea",
-                "Senhor das Centenas", "Guardiões de Ferro", "Facção Caseira", "Marquise"
+                "Senhor das Centenas", "Guardiões de Ferro", "Facção Caseira", "Marquise",
             ),
-            faccoes
+            faccoes,
         )
     }
 }

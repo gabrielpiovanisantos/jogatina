@@ -19,14 +19,14 @@ import java.time.Instant
 data class PeriodRequest(
     val name: String? = null,
     val from: Instant? = null,
-    val to: Instant? = null
+    val to: Instant? = null,
 )
 
 data class PeriodDTO(
     val id: Long,
     val name: String,
     val from: Instant,
-    val to: Instant?
+    val to: Instant?,
 )
 
 private fun SavedPeriod.toDTO() = PeriodDTO(id = id!!, name = name, from = from, to = to)
@@ -53,12 +53,10 @@ class PeriodController(private val periodService: SavedPeriodService) {
     }
 
     @DeleteMapping("/{id}")
-    fun delete(@PathVariable id: Long): ResponseEntity<Void> =
-        if (periodService.delete(id)) ResponseEntity.noContent().build() else ResponseEntity.notFound().build()
+    fun delete(@PathVariable id: Long): ResponseEntity<Void> = if (periodService.delete(id)) ResponseEntity.noContent().build() else ResponseEntity.notFound().build()
 
     @ExceptionHandler(IllegalArgumentException::class)
-    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> =
-        ResponseEntity.badRequest()
-            .contentType(MediaType("text", "plain", Charsets.UTF_8))
-            .body(e.message ?: "Entrada inválida")
+    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> = ResponseEntity.badRequest()
+        .contentType(MediaType("text", "plain", Charsets.UTF_8))
+        .body(e.message ?: "Entrada inválida")
 }

@@ -31,7 +31,7 @@ class ActuatorMetricsIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -58,11 +58,10 @@ class ActuatorMetricsIntegrationTest {
         .expectBody(String::class.java).returnResult().responseBody!!
 
     /** Valor da primeira série de [metric] cujas labels contêm todos os [labels]. */
-    private fun valor(texto: String, metric: String, vararg labels: String): Double =
-        texto.lines()
-            .filter { it.startsWith("$metric{") && labels.all { l -> it.contains(l) } }
-            .map { it.substringAfterLast(' ').toDouble() }
-            .firstOrNull() ?: error("série não encontrada: $metric $labels")
+    private fun valor(texto: String, metric: String, vararg labels: String): Double = texto.lines()
+        .filter { it.startsWith("$metric{") && labels.all { l -> it.contains(l) } }
+        .map { it.substringAfterLast(' ').toDouble() }
+        .firstOrNull() ?: error("série não encontrada: $metric $labels")
 
     private fun finalizar(playerId: Long, faction: String) = client.post().uri("/api/games/finish")
         .contentType(MediaType.APPLICATION_JSON)
@@ -95,7 +94,7 @@ class ActuatorMetricsIntegrationTest {
             "hikaricp_connections_active{",
             "hikaricp_connections_pending{",
             "tomcat_threads_busy_threads{",
-            "tomcat_sessions_active_current_sessions{"
+            "tomcat_sessions_active_current_sessions{",
         ).forEach { assertTrue(texto.contains(it)) { "métrica ausente: $it" } }
     }
 

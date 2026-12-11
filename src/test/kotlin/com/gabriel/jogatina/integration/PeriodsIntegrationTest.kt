@@ -28,7 +28,7 @@ class PeriodsIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
     }
 
@@ -160,7 +160,7 @@ class PeriodsIntegrationTest {
         listOf(
             """{"name":"","from":"2026-01-01T03:00:00Z"}""",
             """{"name":"   ","from":"2026-01-01T03:00:00Z"}""",
-            """{"from":"2026-01-01T03:00:00Z"}"""
+            """{"from":"2026-01-01T03:00:00Z"}""",
         ).forEach { esperar400(criar(it), "Nome do período não pode ser vazio") }
 
         assertEquals(0, periodosGravados())
@@ -170,7 +170,7 @@ class PeriodsIntegrationTest {
     fun `given a name longer than 100 characters when creating a period then responds 400`() {
         esperar400(
             criar("""{"name":"${"a".repeat(101)}","from":"2026-01-01T03:00:00Z"}"""),
-            "Nome do período pode ter no máximo 100 caracteres"
+            "Nome do período pode ter no máximo 100 caracteres",
         )
         criar("""{"name":"${"a".repeat(100)}","from":"2026-01-01T03:00:00Z"}""")
             .expectStatus().isCreated
@@ -182,7 +182,7 @@ class PeriodsIntegrationTest {
 
         esperar400(
             criar("""{"name":"  temporada 1 ","from":"2026-05-01T03:00:00Z"}"""),
-            "Já existe um período com o nome: temporada 1"
+            "Já existe um período com o nome: temporada 1",
         )
         assertEquals(1, periodosGravados())
     }
@@ -194,11 +194,11 @@ class PeriodsIntegrationTest {
 
         esperar400(
             atualizar(id, """{"name":"TEMPORADA 1","from":"2026-05-01T03:00:00Z"}"""),
-            "Já existe um período com o nome: TEMPORADA 1"
+            "Já existe um período com o nome: TEMPORADA 1",
         )
         assertEquals(
             "Temporada 2",
-            jdbcTemplate.queryForObject("select name from periods where id = ?", String::class.java, id)
+            jdbcTemplate.queryForObject("select name from periods where id = ?", String::class.java, id),
         )
     }
 
@@ -211,16 +211,16 @@ class PeriodsIntegrationTest {
     fun `given from not before to when creating or replacing a period then responds 400`() {
         esperar400(
             criar("""{"name":"Temporada 1","from":"2026-04-01T03:00:00Z","to":"2026-01-01T03:00:00Z"}"""),
-            "'from' precisa ser anterior a 'to'"
+            "'from' precisa ser anterior a 'to'",
         )
         esperar400(
             criar("""{"name":"Temporada 1","from":"2026-04-01T03:00:00Z","to":"2026-04-01T03:00:00Z"}"""),
-            "'from' precisa ser anterior a 'to'"
+            "'from' precisa ser anterior a 'to'",
         )
         val id = criarId("""{"name":"Temporada 1","from":"2026-01-01T03:00:00Z"}""")
         esperar400(
             atualizar(id, """{"name":"Temporada 1","from":"2026-04-01T03:00:00Z","to":"2026-01-01T03:00:00Z"}"""),
-            "'from' precisa ser anterior a 'to'"
+            "'from' precisa ser anterior a 'to'",
         )
     }
 

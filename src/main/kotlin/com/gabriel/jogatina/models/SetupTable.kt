@@ -21,7 +21,7 @@ class SetupTable(
     var createdAt: Instant,
     @OneToMany(mappedBy = "table")
     @OrderBy("id")
-    var players: MutableList<SetupTablePlayer> = mutableListOf()
+    var players: MutableList<SetupTablePlayer> = mutableListOf(),
 )
 
 /** Nome adicionado à mesa; só vira [Player] ao organizar. */
@@ -35,5 +35,5 @@ class SetupTablePlayer(
     @JoinColumn(name = "table_id")
     var table: SetupTable,
     @Column(nullable = false, length = 100)
-    var name: String
+    var name: String,
 )

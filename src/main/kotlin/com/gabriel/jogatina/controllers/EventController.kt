@@ -23,7 +23,7 @@ class EventController(private val eventLog: EventLog) {
         @RequestParam(required = false) entityType: String?,
         @RequestParam(required = false) entityId: String?,
         @RequestParam(required = false) after: Long?,
-        @RequestParam(defaultValue = "100") limit: Int
+        @RequestParam(defaultValue = "100") limit: Int,
     ): ResponseEntity<Any> {
         if (limit !in 1..1000) return badRequest("'limit' deve estar entre 1 e 1000")
         if (entityId != null && entityType == null) return badRequest("'entityId' precisa de 'entityType'")
@@ -32,6 +32,5 @@ class EventController(private val eventLog: EventLog) {
         return ResponseEntity.ok(events)
     }
 
-    private fun badRequest(message: String): ResponseEntity<Any> =
-        ResponseEntity.badRequest().contentType(MediaType("text", "plain", Charsets.UTF_8)).body(message)
+    private fun badRequest(message: String): ResponseEntity<Any> = ResponseEntity.badRequest().contentType(MediaType("text", "plain", Charsets.UTF_8)).body(message)
 }

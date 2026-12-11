@@ -10,4 +10,3 @@ interface ResultRepository : JpaRepository<GameResult, Long> {
     @RestResource(path = "winners", rel = "winners")
     fun findByWonTrue(): List<GameResult>
 }
-

@@ -20,6 +20,6 @@ class GameResult(
     var score: Int,
     var faction: String,
     @Column(nullable = false)
-    var won: Boolean
+    var won: Boolean,
 
 )

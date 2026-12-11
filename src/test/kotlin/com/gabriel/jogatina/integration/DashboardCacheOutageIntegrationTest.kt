@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 @Testcontainers
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["jogatina.cache.disjuntor=1s"]
+    properties = ["jogatina.cache.disjuntor=1s"],
 )
 @ActiveProfiles("redis")
 class DashboardCacheOutageIntegrationTest {
@@ -42,7 +42,7 @@ class DashboardCacheOutageIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
 
         @Container
@@ -102,7 +102,7 @@ class DashboardCacheOutageIntegrationTest {
             .bodyValue(
                 """{"dateTime":"$AGOSTO","results":[
                     {"playerId":${ana.id},"faction":"Marqueses","points":30,"won":true},
-                    {"playerId":${bruno.id},"faction":"Malandro","points":20,"won":false}]}"""
+                    {"playerId":${bruno.id},"faction":"Malandro","points":20,"won":false}]}""",
             )
             .exchange()
             .expectStatus().isCreated

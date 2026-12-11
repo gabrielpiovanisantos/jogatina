@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 class SetupService(
     private val playerRepository: PlayerRepository,
     private val dashboardCache: DashboardCache,
-    private val eventLog: EventLog
+    private val eventLog: EventLog,
 ) {
 
     @Transactional
@@ -45,20 +45,25 @@ class SetupService(
                 val count4 = n / 4
                 repeat(count4) { sizes.add(4) }
             }
+
             1 -> {
                 val count4 = (n - 5) / 4
                 repeat(count4) { sizes.add(4) }
                 sizes.add(5)
             }
+
             2 -> {
                 if (n == 6) {
-                    sizes.add(3); sizes.add(3)
+                    sizes.add(3)
+                    sizes.add(3)
                 } else {
                     val count4 = (n - 10) / 4
                     repeat(count4) { sizes.add(4) }
-                    sizes.add(5); sizes.add(5)
+                    sizes.add(5)
+                    sizes.add(5)
                 }
             }
+
             3 -> {
                 val count4 = (n - 3) / 4
                 repeat(count4) { sizes.add(4) }
@@ -77,5 +82,3 @@ class SetupService(
         return groups.sortedByDescending { it.size }
     }
 }
-
-

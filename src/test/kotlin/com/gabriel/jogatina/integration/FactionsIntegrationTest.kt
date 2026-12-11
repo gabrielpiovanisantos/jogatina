@@ -31,13 +31,13 @@ class FactionsIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres = PostgreSQLContainer(
-            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres")
+            DockerImageName.parse("docker.io/library/postgres:17-alpine").asCompatibleSubstituteFor("postgres"),
         )
 
         val OFICIAIS = listOf(
             "Marqueses", "Dinastia das Rapinas", "Aliança da Floresta", "Malandro", "Lagartos Cultistas",
             "Companhia Ribeirinha", "Ducado Subterrâneo", "Conspiração Corvídea", "Senhor das Centenas",
-            "Guardiões de Ferro"
+            "Guardiões de Ferro",
         )
     }
 
@@ -71,15 +71,14 @@ class FactionsIntegrationTest {
                 "dateTime" to "2026-10-01T20:00:00Z",
                 "results" to resultados.mapIndexed { i, (playerId, faction) ->
                     mapOf("playerId" to playerId, "faction" to faction, "points" to 10, "won" to (i == 0))
-                }
-            )
+                },
+            ),
         )
         .exchange()
 
     private fun jogadores(n: Int) = (1..n).map { playerRepository.save(Player(name = "Jogador $it")).id!! }
 
-    private fun faccoesGravadas() =
-        jdbcTemplate.queryForList("select faction from game_results order by id", String::class.java)
+    private fun faccoesGravadas() = jdbcTemplate.queryForList("select faction from game_results order by id", String::class.java)
 
     private fun partidasGravadas() = jdbcTemplate.queryForObject("select count(*) from games", Int::class.java)
 

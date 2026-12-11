@@ -13,7 +13,7 @@ class Game(
     @Column(nullable = false)
     var date: Instant,
     @OneToMany(mappedBy = "game", cascade = [CascadeType.ALL], orphanRemoval = true)
-    var gameResults: MutableList<GameResult> = mutableListOf()
+    var gameResults: MutableList<GameResult> = mutableListOf(),
 ) {
     @PrePersist
     @PreUpdate

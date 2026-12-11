@@ -18,7 +18,7 @@ import java.time.LocalDate
 data class SetupTableRequest(
     val date: LocalDate? = null,
     val game: String? = null,
-    val expectedPlayers: Int? = null
+    val expectedPlayers: Int? = null,
 )
 
 data class SetupTablePlayerRequest(val name: String? = null)
@@ -28,12 +28,15 @@ data class SetupTableDTO(
     val date: LocalDate,
     val game: String,
     val expectedPlayers: Int,
-    val players: List<SetupPlayerDTO>
+    val players: List<SetupPlayerDTO>,
 )
 
 private fun SetupTable.toDTO() = SetupTableDTO(
-    id = id, date = date, game = game, expectedPlayers = expectedPlayers,
-    players = players.map { SetupPlayerDTO(id = it.id, name = it.name) }
+    id = id,
+    date = date,
+    game = game,
+    expectedPlayers = expectedPlayers,
+    players = players.map { SetupPlayerDTO(id = it.id, name = it.name) },
 )
 
 /**
@@ -52,24 +55,19 @@ class SetupTableController(private val service: SetupTableService) {
     }
 
     @GetMapping("/{id}")
-    fun get(@PathVariable id: String): ResponseEntity<SetupTableDTO> =
-        service.find(id)?.let { ResponseEntity.ok(it.toDTO()) } ?: ResponseEntity.notFound().build()
+    fun get(@PathVariable id: String): ResponseEntity<SetupTableDTO> = service.find(id)?.let { ResponseEntity.ok(it.toDTO()) } ?: ResponseEntity.notFound().build()
 
     @PostMapping("/{id}/players")
-    fun addPlayer(@PathVariable id: String, @RequestBody request: SetupTablePlayerRequest): ResponseEntity<SetupTableDTO> =
-        service.addPlayer(id, request.name)?.let { ResponseEntity.ok(it.toDTO()) } ?: ResponseEntity.notFound().build()
+    fun addPlayer(@PathVariable id: String, @RequestBody request: SetupTablePlayerRequest): ResponseEntity<SetupTableDTO> = service.addPlayer(id, request.name)?.let { ResponseEntity.ok(it.toDTO()) } ?: ResponseEntity.notFound().build()
 
     @DeleteMapping("/{id}/players/{playerId}")
-    fun removePlayer(@PathVariable id: String, @PathVariable playerId: Long): ResponseEntity<SetupTableDTO> =
-        service.removePlayer(id, playerId)?.let { ResponseEntity.ok(it.toDTO()) } ?: ResponseEntity.notFound().build()
+    fun removePlayer(@PathVariable id: String, @PathVariable playerId: Long): ResponseEntity<SetupTableDTO> = service.removePlayer(id, playerId)?.let { ResponseEntity.ok(it.toDTO()) } ?: ResponseEntity.notFound().build()
 
     @PostMapping("/{id}/organize")
-    fun organize(@PathVariable id: String): ResponseEntity<SetupResponse> =
-        service.organize(id)?.let { ResponseEntity.ok(SetupResponse(groups = it)) } ?: ResponseEntity.notFound().build()
+    fun organize(@PathVariable id: String): ResponseEntity<SetupResponse> = service.organize(id)?.let { ResponseEntity.ok(SetupResponse(groups = it)) } ?: ResponseEntity.notFound().build()
 
     @ExceptionHandler(IllegalArgumentException::class)
-    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> =
-        ResponseEntity.badRequest()
-            .contentType(MediaType("text", "plain", Charsets.UTF_8))
-            .body(e.message ?: "Entrada inválida")
+    fun badRequest(e: IllegalArgumentException): ResponseEntity<String> = ResponseEntity.badRequest()
+        .contentType(MediaType("text", "plain", Charsets.UTF_8))
+        .body(e.message ?: "Entrada inválida")
 }
