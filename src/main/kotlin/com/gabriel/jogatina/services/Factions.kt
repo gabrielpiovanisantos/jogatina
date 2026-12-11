@@ -1,6 +1,10 @@
 package com.gabriel.jogatina.services
 
-/** Facções oficiais, com os nomes e a ordem do manual brasileiro "As Leis de Root". */
+/**
+ * Facções oficiais, com os nomes e a ordem do manual brasileiro "As Leis de Root",
+ * seguidas das três da expansão Homeland, que ainda não tem edição brasileira: os
+ * nomes vêm da tradução não-oficial da Ludopedia, exceto Patifes (Knaves of the Deepwood).
+ */
 object Factions {
     val OFFICIAL = listOf(
         "Marqueses",
@@ -13,6 +17,9 @@ object Factions {
         "Conspiração Corvídea",
         "Senhor das Centenas",
         "Guardiões de Ferro",
+        "Diáspora Nenúfar",
+        "Conselho Crepuscular",
+        "Patifes",
     )
 
     private val byKey = OFFICIAL.associateBy { normalizeFaction(it) }

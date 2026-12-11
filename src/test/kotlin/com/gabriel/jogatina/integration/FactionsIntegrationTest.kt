@@ -37,7 +37,7 @@ class FactionsIntegrationTest {
         val OFICIAIS = listOf(
             "Marqueses", "Dinastia das Rapinas", "Aliança da Floresta", "Malandro", "Lagartos Cultistas",
             "Companhia Ribeirinha", "Ducado Subterrâneo", "Conspiração Corvídea", "Senhor das Centenas",
-            "Guardiões de Ferro",
+            "Guardiões de Ferro", "Diáspora Nenúfar", "Conselho Crepuscular", "Patifes",
         )
     }
 
